@@ -1,4 +1,4 @@
-export type ScreenId = 'today' | 'projects' | 'arena';
+export type ScreenId = 'today' | 'projects' | 'arena' | 'profile';
 
 export type ThemeId = 'default' | 'matcha' | 'espresso' | 'dusk';
 

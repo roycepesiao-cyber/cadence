@@ -5,6 +5,7 @@ import {
   KanbanIcon,
   SparkleIcon,
   TrophyIcon,
+  UserIcon,
 } from '@phosphor-icons/react';
 import NumberFlow from '@number-flow/react';
 import { MessageSquare } from 'lucide-react';
@@ -23,6 +24,7 @@ const NAV_ITEMS: { id: ScreenId; label: string; icon: typeof CheckSquareIcon; sh
   { id: 'today', label: 'Today', icon: CheckSquareIcon, shortcut: '1' },
   { id: 'projects', label: 'Projects', icon: KanbanIcon, shortcut: '2' },
   { id: 'arena', label: 'Arena', icon: TrophyIcon, shortcut: '3' },
+  { id: 'profile', label: 'Profile', icon: UserIcon, shortcut: '4' },
 ];
 
 export function SidebarNav({ onOpenSettings, onSelectScreen }: SidebarNavProps) {
@@ -32,7 +34,7 @@ export function SidebarNav({ onOpenSettings, onSelectScreen }: SidebarNavProps) 
   return (
     <aside
       aria-label="Sidebar"
-      className="liquid-glass-sidebar hidden md:sticky md:top-0 md:flex md:h-screen md:w-[252px] md:shrink-0 md:flex-col md:border-r md:border-separator"
+      className="hidden bg-sidebar md:sticky md:top-0 md:flex md:h-screen md:w-[252px] md:shrink-0 md:flex-col md:border-r md:border-separator"
     >
       <div className="flex items-center gap-2.5 px-4 pb-4 pt-5">
         <CadenceLogo className="h-8 w-8 shrink-0 shadow-sm" />

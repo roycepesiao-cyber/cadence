@@ -3,7 +3,6 @@ import { motion } from 'framer-motion';
 import NumberFlow from '@number-flow/react';
 import {
   CheckIcon,
-  LockIcon,
   PaletteIcon,
   ShoppingBagIcon,
   SnowflakeIcon,
@@ -11,22 +10,13 @@ import {
   SpeakerSlashIcon,
 } from '@phosphor-icons/react';
 import { MessageSquare, Ticket } from 'lucide-react';
-import {
-  BlossomIcon,
-  HeartCheckIcon,
-  PearlIcon,
-  SparkleMotif,
-  SwanIcon,
-  TiaraIcon,
-} from '../components/CoquetteMotifs';
-import { ProgressRing } from '../components/ProgressBar';
-import { RankBadge } from '../components/RankBadges';
+import { PearlIcon } from '../components/CoquetteMotifs';
 import { useApp } from '../context/AppContext';
-import { ACHIEVEMENTS, RANKS, SHOP_ITEMS } from '../data/constants';
-import { formatRemainingTime, getRankForXp } from '../lib/gameEngine';
+import { SHOP_ITEMS } from '../data/constants';
+import { formatRemainingTime } from '../lib/gameEngine';
 import { ThemeId } from '../types/cadence';
 
-type ArenaTab = 'leaderboard' | 'ranks' | 'shop';
+type ArenaTab = 'leaderboard' | 'shop';
 
 const AVATAR_TONES: Record<string, string> = {
   user: 'from-[#F47292] to-[#C8426F] text-white',
@@ -56,44 +46,6 @@ function getShopIcon(kind: string) {
   return ShoppingBagIcon;
 }
 
-function getAchievementBadgeMeta(id: string, coinReward: number) {
-  const icon =
-    id === 'first_blood'
-      ? SparkleMotif
-      : id === 'iron_week'
-      ? HeartCheckIcon
-      : id === 'king_of_the_hill'
-      ? TiaraIcon
-      : id === 'habit_sweep'
-      ? BlossomIcon
-      : id === 'builder'
-      ? SwanIcon
-      : PearlIcon;
-
-  if (coinReward >= 150) {
-    return {
-      Icon: icon,
-      rarity: 'Gold',
-      medalClass:
-        'bg-[radial-gradient(circle_at_35%_30%,#fff,#F7E3C5)] text-[#A67830] ring-2 ring-[#E7C68E] shadow-[0_0_16px_-2px_#E7C68E]',
-    };
-  }
-  if (coinReward >= 100) {
-    return {
-      Icon: icon,
-      rarity: 'Silver',
-      medalClass:
-        'bg-[radial-gradient(circle_at_35%_30%,#fff,#E9E2F4)] text-[#7D69B5] ring-2 ring-[#D6CCEB]',
-    };
-  }
-  return {
-    Icon: icon,
-    rarity: 'Bronze',
-    medalClass:
-      'bg-[radial-gradient(circle_at_35%_30%,#fff,#FFD3E0)] text-[#C8426F] ring-2 ring-[#F7B8CB]',
-  };
-}
-
 export function ArenaScreen() {
   const {
     profile,
@@ -112,7 +64,6 @@ export function ArenaScreen() {
   const [customTitle, setCustomTitle] = useState(profile.custom_reward_title);
   const [customPrice, setCustomPrice] = useState(String(profile.custom_reward_price));
 
-  const { current, next, progressPct } = getRankForXp(profile.total_xp);
   const boostRemaining = formatRemainingTime(profile.xp_boost_until);
   const muteRemaining = formatRemainingTime(profile.mute_rivals_until);
   const vouchers = profile.vouchers ?? [];
@@ -163,11 +114,10 @@ export function ArenaScreen() {
       <div
         role="tablist"
         aria-label="Arena sections"
-        className="neu-inset mt-5 grid grid-cols-3 gap-1.5 rounded-[16px] p-1.5"
+        className="neu-inset mt-5 grid grid-cols-2 gap-1.5 rounded-[16px] p-1.5"
       >
         {[
           { id: 'leaderboard' as const, label: 'Leaderboard' },
-          { id: 'ranks' as const, label: 'Ranks & Badges' },
           { id: 'shop' as const, label: 'Shop' },
         ].map((item) => {
           const active = tab === item.id;
@@ -178,7 +128,7 @@ export function ArenaScreen() {
               role="tab"
               aria-selected={active}
               onClick={() => setTab(item.id)}
-              className="pressable relative flex min-h-[42px] items-center justify-center rounded-[12px] px-1.5 text-[12px] font-bold transition-colors sm:px-2 sm:text-[14px]"
+              className="pressable relative flex min-h-[42px] items-center justify-center rounded-[12px] px-2 text-[13px] font-bold transition-colors sm:text-[14px]"
             >
               {active && (
                 <motion.span
@@ -195,215 +145,104 @@ export function ArenaScreen() {
         })}
       </div>
 
-      {/* Tab A: Leaderboard */}
+      {/* Tab A: Weekly Leaderboard */}
       {tab === 'leaderboard' && (
-        <div className="mt-7 space-y-6">
-          <section className="space-y-3">
-            <div className="flex items-baseline justify-between px-0.5">
-              <div>
-                <h2 className="text-[18px] font-bold tracking-[-0.015em] text-ink">
-                  Weekly Standings
-                </h2>
-                <p className="text-[13px] font-medium text-subink">
-                  Resets every Monday. Stay on top.
-                </p>
-              </div>
-              <span className="neu-inset rounded-full px-3 py-1 text-[12px] font-bold tabular-nums text-ink">
-                Week {arena.week_key}
-              </span>
-            </div>
-
-            <div className="space-y-2.5">
-              {standings.map((row, idx) => (
-                <motion.div
-                  layout
-                  key={row.id}
-                  transition={{ type: 'spring', bounce: 0, duration: 0.28 }}
-                  className={`flex min-h-[64px] items-center justify-between rounded-[18px] px-4 py-3 ${
-                    row.isUser
-                      ? 'neu-card border-2 border-win bg-win/10'
-                      : 'neu-card'
-                  }`}
-                >
-                  <div className="flex items-center gap-3">
-                    <span
-                      className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[12px] font-bold ${
-                        idx === 0
-                          ? 'bg-gradient-to-br from-amber-300 to-amber-600 text-white shadow-sm'
-                          : idx === 1
-                          ? 'bg-gradient-to-br from-slate-200 to-slate-500 text-white shadow-sm'
-                          : idx === 2
-                          ? 'bg-gradient-to-br from-orange-300 to-amber-800 text-white shadow-sm'
-                          : 'neu-inset text-subink'
-                      }`}
-                    >
-                      {idx + 1}
-                    </span>
-
-                    <span
-                      aria-hidden="true"
-                      className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br text-[12px] font-bold tracking-wide shadow-sm ${
-                        AVATAR_TONES[row.id] ?? 'from-accent to-accentfill text-white'
-                      }`}
-                    >
-                      {getInitials(row.name)}
-                    </span>
-
-                    <div>
-                      <p className="text-[15px] font-bold text-ink">
-                        {row.name}
-                        {row.isUser && (
-                          <span className="ml-2 rounded-full bg-winfill px-2 py-0.5 text-[10px] font-bold text-white">
-                            You
-                          </span>
-                        )}
-                      </p>
-                      <p className="text-[12px] font-medium text-subink">{row.handle}</p>
-                    </div>
-                  </div>
-
-                  <span className="font-sans text-[16px] font-bold tabular-nums text-ink">
-                    <NumberFlow value={row.weekly_xp} />{' '}
-                    <span className="text-[12px] font-semibold text-subink">XP</span>
-                  </span>
-                </motion.div>
-              ))}
-            </div>
-          </section>
-        </div>
-      )}
-
-      {/* Tab B: Custom Metallic Ranks & Achievements */}
-      {tab === 'ranks' && (
-        <div className="mt-7 space-y-8">
-          <div className="coquette-hero flex items-center justify-between gap-4 rounded-[26px] p-5">
-            <div className="min-w-0 flex-1">
-              <div className="flex items-center gap-3.5">
-                <div className="neu-card flex h-16 w-16 shrink-0 items-center justify-center rounded-[18px]">
-                  <RankBadge rankId={current.id} size={46} />
-                </div>
-                <div>
-                  <p className="text-[12px] font-bold uppercase tracking-wider text-subink">
-                    Current Rank
-                  </p>
-                  <h2 className="font-serif text-[28px] font-bold italic leading-tight text-ink">
-                    {current.name}
-                  </h2>
-                </div>
-              </div>
-
-              <p className="mt-3 text-[13px] font-semibold tabular-nums text-subink">
-                <NumberFlow value={profile.total_xp} suffix=" Total XP" />
-                {next ? ` · ${next.minXp - profile.total_xp} XP to ${next.name}` : ' · Max Tier'}
+        <div className="mt-6 space-y-5">
+          <div className="flex items-baseline justify-between px-0.5">
+            <div>
+              <h2 className="text-[17px] font-bold tracking-[-0.015em] text-ink">
+                Weekly Standings
+              </h2>
+              <p className="text-[13px] font-medium text-subink">
+                Resets every Monday. Stay on top.
               </p>
-
-              <div className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-6">
-                {RANKS.map((r) => {
-                  const unlocked = profile.total_xp >= r.minXp;
-                  return (
-                    <div
-                      key={r.id}
-                      className={`flex flex-col items-center rounded-[14px] px-2 py-2 text-center ${
-                        unlocked ? 'neu-card border border-win/35' : 'neu-inset opacity-55'
-                      }`}
-                    >
-                      <RankBadge rankId={r.id} size={28} />
-                      <span className="mt-1 text-[11px] font-bold text-ink">{r.name}</span>
-                      <span className="text-[10px] font-semibold tabular-nums text-subink">
-                        {r.minXp}
-                      </span>
-                    </div>
-                  );
-                })}
-              </div>
             </div>
-
-            <div className="hidden sm:block">
-              <ProgressRing
-                pct={progressPct}
-                size={88}
-                label={`${progressPct}%`}
-                value={progressPct}
-                suffix="%"
-                sublabel="next tier"
-              />
-            </div>
+            <span className="neu-inset rounded-full px-3 py-1 text-[12px] font-bold tabular-nums text-ink">
+              Week {arena.week_key}
+            </span>
           </div>
 
-          <section className="space-y-3">
-            <div className="flex items-baseline justify-between px-0.5">
-              <h2 className="text-[18px] font-bold tracking-[-0.015em] text-ink">
-                Achievements
-              </h2>
-              <span className="text-[13px] font-semibold tabular-nums text-subink">
-                {arena.unlocked_achievements.length}/{ACHIEVEMENTS.length} unlocked
-              </span>
-            </div>
-
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-              {ACHIEVEMENTS.map((ach) => {
-                const unlocked = arena.unlocked_achievements.includes(ach.id);
-                const meta = getAchievementBadgeMeta(ach.id, ach.coinReward);
-                const BadgeIcon = meta.Icon;
-                return (
-                  <div
-                    key={ach.id}
-                    className={`neu-card flex flex-col items-center rounded-[22px] px-3 py-4 text-center transition-opacity ${
-                      unlocked ? '' : 'opacity-65'
+          <div className="neu-card divide-y divide-separator overflow-hidden rounded-[22px]">
+            {standings.map((row, idx) => (
+              <div
+                key={row.id}
+                className={`flex min-h-[68px] items-center justify-between px-4 py-3 ${
+                  row.isUser ? 'bg-win/[0.08]' : ''
+                }`}
+              >
+                <div className="flex min-w-0 items-center gap-3">
+                  <span
+                    className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[12px] font-bold tabular-nums ${
+                      idx === 0
+                        ? 'bg-gradient-to-br from-amber-300 to-amber-600 text-white'
+                        : idx === 1
+                        ? 'bg-gradient-to-br from-slate-200 to-slate-500 text-white'
+                        : idx === 2
+                        ? 'bg-gradient-to-br from-orange-300 to-amber-800 text-white'
+                        : 'neu-inset text-subink'
                     }`}
                   >
-                    <div
-                      className={`flex h-14 w-14 items-center justify-center rounded-full ${
-                        unlocked ? meta.medalClass : 'neu-inset text-subink'
-                      }`}
-                    >
-                      {unlocked ? (
-                        <BadgeIcon className="h-7 w-7" />
-                      ) : (
-                        <LockIcon className="h-5 w-5" />
+                    {idx + 1}
+                  </span>
+
+                  <span
+                    aria-hidden="true"
+                    className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br text-[12px] font-bold tracking-wide ${
+                      AVATAR_TONES[row.id] ?? 'from-accent to-accentfill text-white'
+                    }`}
+                  >
+                    {getInitials(row.name)}
+                  </span>
+
+                  <div className="min-w-0">
+                    <p className="truncate text-[15px] font-bold text-ink">
+                      {row.name}
+                      {row.isUser && (
+                        <span className="ml-2 rounded-full bg-winfill px-2 py-0.5 text-[10px] font-bold text-white">
+                          You
+                        </span>
                       )}
-                    </div>
-                    <p className="mt-3 text-[14px] font-bold leading-snug text-ink">{ach.name}</p>
-                    <p className="mt-1 text-[12px] leading-snug text-subink">{ach.description}</p>
-                    <div className="mt-auto flex items-center gap-1.5 pt-3 text-[11px] font-bold uppercase tracking-wider text-subink">
-                      <span>{meta.rarity}</span>
-                      <span>·</span>
-                      <span className="tabular-nums text-accent">+{ach.coinReward}</span>
-                    </div>
+                    </p>
+                    <p className="truncate text-[12px] font-medium text-subink">{row.handle}</p>
                   </div>
-                );
-              })}
-            </div>
-          </section>
+                </div>
+
+                <span className="shrink-0 font-sans text-[16px] font-bold tabular-nums text-ink">
+                  <NumberFlow value={row.weekly_xp} />{' '}
+                  <span className="text-[12px] font-semibold text-subink">XP</span>
+                </span>
+              </div>
+            ))}
+          </div>
         </div>
       )}
 
-      {/* Tab C: Functional Shop & Vouchers */}
+      {/* Tab B: Shop & Vouchers */}
       {tab === 'shop' && (
-        <div className="mt-7 space-y-7">
-          <div className="coquette-hero flex flex-wrap items-center justify-between gap-3 rounded-[26px] p-5">
+        <div className="mt-6 space-y-6">
+          <div className="larpr-hero flex flex-wrap items-center justify-between gap-3 rounded-[22px] p-5">
             <div>
-              <p className="text-[12px] font-bold uppercase tracking-wider text-subink">
+              <p className="text-[11px] font-extrabold uppercase tracking-[0.1em] text-white/80">
                 Available Balance
               </p>
-              <p className="mt-1 flex items-center gap-2 font-sans text-[30px] font-bold leading-none tabular-nums text-ink">
-                <PearlIcon className="h-7 w-7 text-accent" />
+              <p className="mt-1 flex items-center gap-2 font-sans text-[30px] font-bold leading-none tabular-nums text-white">
+                <PearlIcon className="h-7 w-7 text-white" />
                 <NumberFlow value={profile.coins} />
               </p>
             </div>
             <div className="flex flex-wrap gap-2">
               {boostRemaining && (
-                <span className="rounded-full bg-accentfill px-3 py-1 text-[12px] font-bold text-white">
+                <span className="rounded-full bg-white/20 px-3 py-1 text-[12px] font-bold text-white">
                   2x XP: {boostRemaining}
                 </span>
               )}
               {muteRemaining && (
-                <span className="rounded-full bg-winfill px-3 py-1 text-[12px] font-bold text-white">
+                <span className="rounded-full bg-white/20 px-3 py-1 text-[12px] font-bold text-white">
                   Muted: {muteRemaining}
                 </span>
               )}
               {!boostRemaining && !muteRemaining && (
-                <span className="neu-inset rounded-full px-3 py-1.5 text-[12px] font-semibold text-subink">
+                <span className="rounded-full bg-white/18 px-3 py-1.5 text-[12px] font-semibold text-white">
                   Spending Coins never lowers XP
                 </span>
               )}
@@ -412,18 +251,18 @@ export function ArenaScreen() {
 
           {vouchers.length > 0 && (
             <section className="space-y-2.5">
-              <h2 className="flex items-center gap-2 px-0.5 text-[18px] font-bold text-ink">
+              <h2 className="flex items-center gap-2 px-0.5 text-[16px] font-bold text-ink">
                 <Ticket className="h-4 w-4 text-accent" />
                 <span>My Reward Vouchers</span>
               </h2>
-              <div className="space-y-2">
+              <div className="neu-card divide-y divide-separator overflow-hidden rounded-[20px]">
                 {vouchers.map((v) => (
                   <button
                     key={v.id}
                     type="button"
                     onClick={() => toggleVoucherUsed(v.id)}
-                    className={`flex min-h-[54px] w-full items-center justify-between gap-3 rounded-[16px] px-4 py-3 text-left transition-all ${
-                      v.used ? 'neu-inset opacity-60' : 'neu-card border border-accent/35'
+                    className={`flex min-h-[54px] w-full items-center justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-muted/35 ${
+                      v.used ? 'opacity-60' : ''
                     }`}
                   >
                     <div className="flex items-center gap-3">
@@ -449,11 +288,11 @@ export function ArenaScreen() {
             </section>
           )}
 
-          <section className="space-y-3">
-            <h2 className="px-0.5 text-[18px] font-bold tracking-[-0.015em] text-ink">
+          <section className="space-y-2.5">
+            <h2 className="px-0.5 text-[16px] font-bold tracking-[-0.015em] text-ink">
               Boosts, Themes &amp; Rewards
             </h2>
-            <div className="space-y-2.5">
+            <div className="neu-card divide-y divide-separator overflow-hidden rounded-[22px]">
               {SHOP_ITEMS.map((item) => {
                 const Icon = getShopIcon(item.kind);
                 const ownedTheme =
@@ -469,10 +308,10 @@ export function ArenaScreen() {
                 return (
                   <div
                     key={item.id}
-                    className="neu-card flex min-h-[72px] items-center justify-between gap-3 rounded-[18px] px-4 py-3.5"
+                    className="flex min-h-[72px] items-center justify-between gap-3 px-4 py-3.5"
                   >
                     <div className="flex min-w-0 items-center gap-3">
-                      <span className="neu-inset flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] text-accent">
+                      <span className="neu-inset flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] text-accent">
                         <Icon className="h-5 w-5" weight="bold" />
                       </span>
                       <div className="min-w-0">
@@ -483,7 +322,7 @@ export function ArenaScreen() {
                               {swatches.map((hex) => (
                                 <span
                                   key={hex}
-                                  className="h-3.5 w-3.5 rounded-full border border-surface shadow-sm"
+                                  className="h-3.5 w-3.5 rounded-full border border-surface"
                                   style={{ backgroundColor: hex }}
                                 />
                               ))}
@@ -507,13 +346,13 @@ export function ArenaScreen() {
                     <button
                       type="button"
                       onClick={() => buyShopItem(item.id)}
-                      className={`min-h-[40px] shrink-0 rounded-full px-4 py-2 text-[13px] font-bold ${
+                      className={`min-h-[38px] shrink-0 rounded-full px-4 py-1.5 text-[13px] font-bold ${
                         isActiveTheme
                           ? 'bg-win/15 text-win'
                           : ownedTheme
-                          ? 'neu-btn text-ink'
+                          ? 'larpr-cta-outline'
                           : profile.coins >= item.price
-                          ? 'coquette-btn'
+                          ? 'larpr-cta'
                           : 'neu-inset text-subink'
                       }`}
                     >
@@ -530,7 +369,7 @@ export function ArenaScreen() {
           </section>
 
           <section className="space-y-2.5">
-            <h2 className="px-0.5 text-[18px] font-bold tracking-[-0.015em] text-ink">
+            <h2 className="px-0.5 text-[16px] font-bold tracking-[-0.015em] text-ink">
               Custom Reward
             </h2>
             <div className="neu-card rounded-[22px] p-5">
@@ -564,7 +403,7 @@ export function ArenaScreen() {
                       handleSaveCustom();
                       redeemCustomReward();
                     }}
-                    className="pressable min-h-[44px] flex-1 rounded-[12px] bg-winfill px-4 py-2.5 text-[14px] font-bold text-white shadow-sm hover:opacity-90"
+                    className="larpr-cta min-h-[44px] flex-1 rounded-full px-4 py-2.5 text-[14px] font-bold"
                   >
                     Redeem ({Number(customPrice) || profile.custom_reward_price} Coins)
                   </button>

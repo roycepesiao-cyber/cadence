@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { CheckIcon, SignOutIcon } from '@phosphor-icons/react';
 import { User } from 'lucide-react';
+import { toast } from 'sonner';
 import { Drawer } from 'vaul';
 import { THEME_LABELS } from '../data/constants';
 import { useApp } from '../context/AppContext';
@@ -61,6 +62,11 @@ export function SettingsModal({
     return () => mq.removeEventListener('change', update);
   }, []);
 
+  const handleSaveName = () => {
+    updateDisplayName(nameInput);
+    toast.success('Display name saved');
+  };
+
   return (
     <Drawer.Root
       key={isCompact ? 'sheet-bottom' : 'sheet-right'}
@@ -76,8 +82,8 @@ export function SettingsModal({
         <Drawer.Content
           className={
             isCompact
-              ? 'fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[90vh] w-full max-w-md flex-col overflow-hidden rounded-t-[28px] bg-elevated shadow-elevate outline-none'
-              : 'fixed inset-y-0 right-0 z-50 flex w-full max-w-md flex-col overflow-hidden rounded-l-[24px] bg-elevated shadow-elevate outline-none'
+              ? 'fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[90vh] w-full max-w-md flex-col overflow-hidden rounded-t-[28px] border-t border-separator bg-elevated shadow-elevate outline-none'
+              : 'fixed inset-y-0 right-0 z-50 flex w-full max-w-md flex-col overflow-hidden rounded-l-[24px] border-l border-separator bg-elevated shadow-elevate outline-none'
           }
         >
           {isCompact && (
@@ -90,7 +96,7 @@ export function SettingsModal({
                 Settings
               </Drawer.Title>
               <Drawer.Description className="text-[12px] text-subink">
-                Personalize your account and theme.
+                Account, appearance, and workspace preferences.
               </Drawer.Description>
             </div>
             <Drawer.Close asChild>
@@ -99,7 +105,7 @@ export function SettingsModal({
                 data-vaul-no-drag
                 onPointerDown={(e) => e.stopPropagation()}
                 onClick={onClose}
-                className="pressable min-h-[44px] rounded-full px-3 text-[15px] font-bold text-accent hover:opacity-80"
+                className="pressable min-h-[40px] rounded-full px-3 text-[15px] font-bold text-accent hover:opacity-80"
               >
                 Done
               </button>
@@ -109,130 +115,163 @@ export function SettingsModal({
           <div className="flex-1 space-y-5 overflow-y-auto overflow-x-hidden px-5 pb-[calc(1.5rem+env(safe-area-inset-bottom))] pt-4 sm:pb-6">
             {/* Account Card */}
             {authUser && (
-              <section>
-                <h3 className="mb-2 px-1 text-[13px] font-bold text-subink">Account</h3>
-                <div className="neu-card flex items-center justify-between gap-3 rounded-[18px] p-4">
-                  <div className="flex min-w-0 items-center gap-3">
-                    <span className="neu-inset flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-accent">
-                      <User className="h-5 w-5" />
-                    </span>
-                    <div className="min-w-0">
-                      <p className="truncate text-[15px] font-bold text-ink">{displayName}</p>
-                      <p className="truncate text-[12px] font-medium text-subink">{authUser.email}</p>
-                    </div>
+              <section className="neu-card rounded-[20px] p-4">
+                <p className="mb-3 text-[11px] font-extrabold uppercase tracking-[0.09em] text-subink">
+                  Account
+                </p>
+                <div className="flex items-center gap-3">
+                  <span className="neu-inset flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-accent">
+                    <User className="h-5 w-5" />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-[15px] font-bold text-ink">{displayName}</p>
+                    <p className="truncate text-[12px] font-medium text-subink">{authUser.email}</p>
                   </div>
+                </div>
+                <button
+                  type="button"
+                  data-vaul-no-drag
+                  onPointerDown={(e) => e.stopPropagation()}
+                  onClick={() => {
+                    onClose();
+                    signOut();
+                  }}
+                  className="larpr-cta-outline mt-3.5 inline-flex min-h-[40px] items-center gap-2 rounded-full px-4 text-[13px] font-bold text-danger"
+                >
+                  <SignOutIcon className="h-4 w-4" />
+                  <span>Sign Out</span>
+                </button>
+              </section>
+            )}
+
+            {/* Profile & Preferences Card */}
+            <section className="neu-card space-y-4 rounded-[20px] p-4">
+              <p className="text-[11px] font-extrabold uppercase tracking-[0.09em] text-subink">
+                Profile &amp; Theme
+              </p>
+
+              {/* Display Name with Explicit Save */}
+              <div>
+                <label htmlFor="display-name-input" className="mb-1.5 block text-[13px] font-bold text-ink">
+                  Display Name
+                </label>
+                <div className="flex gap-2">
+                  <input
+                    id="display-name-input"
+                    type="text"
+                    data-vaul-no-drag
+                    value={nameInput}
+                    onChange={(e) => setNameInput(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        handleSaveName();
+                      }
+                    }}
+                    placeholder={`Auto: ${displayName}`}
+                    className="neu-inset min-h-[42px] min-w-0 flex-1 rounded-[12px] px-3.5 py-2 text-[14px] font-semibold text-ink outline-none focus:ring-2 focus:ring-accent"
+                  />
                   <button
                     type="button"
                     data-vaul-no-drag
                     onPointerDown={(e) => e.stopPropagation()}
-                    onClick={() => {
-                      onClose();
-                      signOut();
-                    }}
-                    className="neu-btn inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-[12px] px-3.5 py-2 text-[13px] font-bold text-danger"
+                    onClick={handleSaveName}
+                    className="larpr-cta min-h-[42px] shrink-0 rounded-full px-4 text-[13px] font-bold"
                   >
-                    <SignOutIcon className="h-4 w-4" />
-                    <span>Sign Out</span>
+                    Save
                   </button>
                 </div>
-              </section>
-            )}
+                <p className="mt-1 text-[11px] text-subink">
+                  Leave blank to use your signed-in account name ({displayName}).
+                </p>
+              </div>
 
-            {/* Display Name */}
-            <section>
-              <label htmlFor="display-name-input" className="mb-2 block px-1 text-[13px] font-bold text-subink">
-                Display Name
-              </label>
-              <input
-                id="display-name-input"
-                type="text"
-                data-vaul-no-drag
-                value={nameInput}
-                onChange={(e) => setNameInput(e.target.value)}
-                onBlur={() => updateDisplayName(nameInput)}
-                placeholder={`Auto: ${displayName}`}
-                className="neu-inset min-h-[44px] w-full rounded-[14px] px-3.5 py-2.5 text-[15px] font-semibold text-ink outline-none focus:ring-2 focus:ring-accent"
-              />
-              <p className="mt-1 px-1 text-[11px] text-subink">
-                Leave blank to use your signed-in account name ({displayName}).
+              {/* Appearance */}
+              <div>
+                <h3 className="mb-1.5 text-[13px] font-bold text-ink">Appearance</h3>
+                <div
+                  role="radiogroup"
+                  aria-label="Appearance mode"
+                  data-vaul-no-drag
+                  className="neu-inset grid grid-cols-3 gap-1 rounded-[12px] p-1"
+                >
+                  {APPEARANCE_OPTIONS.map((opt) => {
+                    const selected = appearance === opt.id;
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        role="radio"
+                        aria-checked={selected}
+                        onClick={() => onChangeAppearance(opt.id)}
+                        className={`pressable min-h-[36px] rounded-[9px] px-2 text-[13px] font-bold transition-colors ${
+                          selected ? 'neu-card text-ink' : 'text-subink hover:text-ink'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Color Theme */}
+              <div>
+                <h3 className="mb-1.5 text-[13px] font-bold text-ink">Color Theme</h3>
+                <div data-vaul-no-drag className="grid grid-cols-2 gap-2">
+                  {(Object.keys(THEME_LABELS) as ThemeId[]).map((tId) => {
+                    const unlocked = arena.purchased_themes.includes(tId);
+                    const active = profile.active_theme === tId;
+                    const swatch = THEME_SWATCHES[tId];
+                    return (
+                      <button
+                        key={tId}
+                        type="button"
+                        disabled={!unlocked}
+                        onClick={() => setTheme(tId)}
+                        className={`pressable flex min-h-[44px] items-center justify-between rounded-[12px] px-3 py-2 text-left text-[13px] font-bold transition-colors ${
+                          active
+                            ? 'border-2 border-accent bg-accent/10 text-ink'
+                            : unlocked
+                            ? 'neu-btn text-ink'
+                            : 'border border-separator bg-muted/40 text-subink opacity-50'
+                        }`}
+                      >
+                        <div className="flex min-w-0 items-center gap-2">
+                          <span className="flex shrink-0 items-center -space-x-1">
+                            <span
+                              className="h-3.5 w-3.5 rounded-full border border-separator"
+                              style={{ backgroundColor: swatch.bg }}
+                            />
+                            <span
+                              className="h-3.5 w-3.5 rounded-full border border-surface"
+                              style={{ backgroundColor: swatch.win }}
+                            />
+                            <span
+                              className="h-3.5 w-3.5 rounded-full border border-surface"
+                              style={{ backgroundColor: swatch.accent }}
+                            />
+                          </span>
+                          <span className="truncate">
+                            {THEME_LABELS[tId].replace(' (Default)', '')}
+                          </span>
+                        </div>
+                        {active && <CheckIcon className="h-4 w-4 shrink-0 text-accent" weight="bold" />}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </section>
+
+            {/* About Card */}
+            <section className="neu-card rounded-[20px] p-4">
+              <p className="text-[11px] font-extrabold uppercase tracking-[0.09em] text-subink">
+                About
               </p>
-            </section>
-
-            {/* Appearance */}
-            <section>
-              <h3 className="mb-2 px-1 text-[13px] font-bold text-subink">Appearance</h3>
-              <div
-                role="radiogroup"
-                aria-label="Appearance mode"
-                data-vaul-no-drag
-                className="neu-inset grid grid-cols-3 gap-1 rounded-[14px] p-1"
-              >
-                {APPEARANCE_OPTIONS.map((opt) => {
-                  const selected = appearance === opt.id;
-                  return (
-                    <button
-                      key={opt.id}
-                      type="button"
-                      role="radio"
-                      aria-checked={selected}
-                      onClick={() => onChangeAppearance(opt.id)}
-                      className={`pressable min-h-[38px] rounded-[11px] px-2 text-[13px] font-bold transition-colors ${
-                        selected ? 'neu-card text-ink' : 'text-subink hover:text-ink'
-                      }`}
-                    >
-                      {opt.label}
-                    </button>
-                  );
-                })}
-              </div>
-            </section>
-
-            {/* Color Theme */}
-            <section>
-              <h3 className="mb-2 px-1 text-[13px] font-bold text-subink">Color Theme</h3>
-              <div data-vaul-no-drag className="grid grid-cols-2 gap-2.5">
-                {(Object.keys(THEME_LABELS) as ThemeId[]).map((tId) => {
-                  const unlocked = arena.purchased_themes.includes(tId);
-                  const active = profile.active_theme === tId;
-                  const swatch = THEME_SWATCHES[tId];
-                  return (
-                    <button
-                      key={tId}
-                      type="button"
-                      disabled={!unlocked}
-                      onClick={() => setTheme(tId)}
-                      className={`pressable flex min-h-[46px] items-center justify-between rounded-[14px] px-3 py-2 text-left text-[13px] font-bold transition-colors ${
-                        active
-                          ? 'bg-accent/15 text-ink ring-2 ring-inset ring-accent'
-                          : unlocked
-                          ? 'neu-btn text-ink'
-                          : 'bg-muted/50 text-subink opacity-55'
-                      }`}
-                    >
-                      <div className="flex min-w-0 items-center gap-2">
-                        <span className="flex shrink-0 items-center -space-x-1">
-                          <span
-                            className="h-3.5 w-3.5 rounded-full border border-separator"
-                            style={{ backgroundColor: swatch.bg }}
-                          />
-                          <span
-                            className="h-3.5 w-3.5 rounded-full border border-surface"
-                            style={{ backgroundColor: swatch.win }}
-                          />
-                          <span
-                            className="h-3.5 w-3.5 rounded-full border border-surface"
-                            style={{ backgroundColor: swatch.accent }}
-                          />
-                        </span>
-                        <span className="truncate">
-                          {THEME_LABELS[tId].replace(' (Default)', '')}
-                        </span>
-                      </div>
-                      {active && <CheckIcon className="h-4 w-4 shrink-0 text-accent" weight="bold" />}
-                    </button>
-                  );
-                })}
-              </div>
+              <p className="mt-2 text-[13px] font-medium leading-relaxed text-subink">
+                Cadence keeps daily priorities, structured habits, and project milestones clear and calm without notification clutter.
+              </p>
             </section>
           </div>
         </Drawer.Content>

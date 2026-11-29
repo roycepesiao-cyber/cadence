@@ -366,71 +366,102 @@ p {
   outline-offset: 2px;
 }
 
-/* Soft Neumorphism + Apple Liquid Glass Hybrid Components */
+/* Hybrid Crisp Hairline Surface System (Larpr structure + Cadence theme palettes) */
 .apple-group {
   background-color: rgb(var(--surface-rgb));
-  box-shadow: var(--card-shadow);
+  border: 1px solid var(--separator);
+  box-shadow: 0 1px 2px rgba(20, 10, 14, 0.04);
 }
 
 .neu-card {
   background-color: rgb(var(--surface-rgb));
-  box-shadow: var(--neu-shadow);
+  border: 1px solid var(--separator);
+  box-shadow: 0 1px 3px rgba(20, 10, 14, 0.05);
 }
 
 .neu-inset {
-  background-color: rgb(var(--muted-rgb) / 0.65);
-  box-shadow: var(--neu-inset-shadow);
+  background-color: rgb(var(--muted-rgb) / 0.55);
+  border: 1px solid var(--separator);
 }
 
 .neu-btn {
   background-color: rgb(var(--surface-rgb));
-  box-shadow: var(--neu-btn-shadow);
   border: 1px solid var(--separator);
-  transition: transform 140ms var(--ease-out), box-shadow 140ms var(--ease-out), background-color 140ms ease;
+  box-shadow: 0 1px 2px rgba(20, 10, 14, 0.04);
+  transition: transform 140ms var(--ease-out), background-color 140ms ease, border-color 140ms ease;
 }
 
 .neu-btn:hover {
-  transform: translateY(-1px);
+  background-color: rgb(var(--muted-rgb) / 0.45);
 }
 
 .neu-btn:active {
   transform: scale(0.975);
-  box-shadow: var(--neu-inset-shadow);
+}
+
+.larpr-hero {
+  background: linear-gradient(155deg, rgb(var(--accent-rgb)), rgb(var(--accent-fill-rgb)));
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: 0 10px 26px -12px rgb(var(--accent-fill-rgb) / 0.55);
+}
+
+.larpr-cta {
+  background-color: rgb(var(--text-rgb));
+  color: rgb(var(--bg-rgb));
+  transition: transform 140ms var(--ease-out), opacity 140ms ease;
+}
+
+.larpr-cta:hover {
+  opacity: 0.92;
+}
+
+.larpr-cta:active {
+  transform: scale(0.985);
+}
+
+.larpr-cta-outline {
+  background-color: rgb(var(--surface-rgb));
+  color: rgb(var(--text-rgb));
+  border: 1px solid var(--separator);
+  transition: transform 140ms var(--ease-out), background-color 140ms ease;
+}
+
+.larpr-cta-outline:hover {
+  background-color: rgb(var(--muted-rgb) / 0.45);
+}
+
+.larpr-cta-outline:active {
+  transform: scale(0.985);
 }
 
 .liquid-glass-card {
-  background-color: var(--glass-card-bg);
-  -webkit-backdrop-filter: blur(26px) saturate(185%);
-  backdrop-filter: blur(26px) saturate(185%);
-  border: 1px solid var(--glass-border);
-  box-shadow: var(--glass-shadow);
+  background-color: rgb(var(--surface-rgb));
+  border: 1px solid var(--separator);
+  box-shadow: 0 1px 3px rgba(20, 10, 14, 0.05);
 }
 
 .liquid-glass-modal {
-  background-color: var(--glass-card-bg);
-  -webkit-backdrop-filter: blur(36px) saturate(200%);
-  backdrop-filter: blur(36px) saturate(200%);
-  border: 1px solid var(--glass-border);
-  box-shadow: 0 28px 64px -12px rgba(20, 8, 14, 0.42), inset 0 1.5px 0 rgba(255, 255, 255, 0.55);
+  background-color: rgb(var(--elevated-rgb));
+  border: 1px solid var(--separator);
+  box-shadow: 0 24px 56px -12px rgba(20, 8, 14, 0.28);
 }
 
 .coquette-hero {
-  background: linear-gradient(135deg, var(--glass-card-bg), rgb(var(--accent-rgb) / 0.14));
-  -webkit-backdrop-filter: blur(24px) saturate(180%);
-  backdrop-filter: blur(24px) saturate(180%);
-  border: 1px solid var(--glass-border);
-  box-shadow: var(--glass-shadow);
+  background-color: rgb(var(--surface-rgb));
+  border: 1px solid var(--separator);
+  box-shadow: 0 1px 3px rgba(20, 10, 14, 0.05);
 }
 
 .coquette-btn {
   background: linear-gradient(135deg, rgb(var(--accent-rgb)), rgb(var(--accent-fill-rgb)));
   color: #ffffff;
-  box-shadow: 0 10px 22px -8px rgb(var(--accent-fill-rgb) / 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.35);
-  transition: transform 140ms var(--ease-out), box-shadow 140ms var(--ease-out), opacity 140ms ease;
+  box-shadow: 0 6px 16px -6px rgb(var(--accent-fill-rgb) / 0.45);
+  transition: transform 140ms var(--ease-out), opacity 140ms ease;
 }
 
 .coquette-btn:hover {
-  transform: translateY(-1px);
+  opacity: 0.94;
 }
 
 .coquette-btn:active {

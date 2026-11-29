@@ -1,12 +1,18 @@
 import { useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { CheckIcon, PencilSimpleIcon, PlusIcon, ShieldIcon, SparkleIcon } from '@phosphor-icons/react';
+import {
+  ArrowRightIcon,
+  CheckIcon,
+  KanbanIcon,
+  LightningIcon,
+  PencilSimpleIcon,
+  PlusIcon,
+  ShieldIcon,
+  SparkleIcon,
+} from '@phosphor-icons/react';
 import NumberFlow from '@number-flow/react';
 import { HabitModal } from '../components/HabitModal';
 import { HabitTile } from '../components/HabitTile';
-import { ProgressBar, ProgressRing } from '../components/ProgressBar';
-import { RankBadge } from '../components/RankBadges';
-import { TodayCharts } from '../components/TodayCharts';
 import { POINTS } from '../data/constants';
 import { useApp } from '../context/AppContext';
 import { celebrateHabit, celebrateSoft } from '../lib/celebrate';
@@ -14,7 +20,6 @@ import {
   computeXpGain,
   formatRemainingTime,
   getRankForXp,
-  getWeeklyActivityData,
 } from '../lib/gameEngine';
 import {
   getHabitProgressOnDate,
@@ -26,16 +31,9 @@ import { HabitDef } from '../types/cadence';
 
 function getGreeting(name: string): string {
   const h = new Date().getHours();
-  if (h < 12) return `Good Morning, ${name}`;
-  if (h < 18) return `Good Afternoon, ${name}`;
-  return `Good Evening, ${name}`;
-}
-
-function getMotivationLine(completed: number, total: number, badDay: boolean): string {
-  if (badDay) return 'Take it slow today. Your streak is safely frozen.';
-  if (total > 0 && completed === total) return 'Everything on today’s list is done. Strong finish.';
-  if (completed > 0) return 'Solid momentum. Pick the next small step and keep moving.';
-  return 'Start with one small win. Momentum follows action.';
+  if (h < 12) return `Good morning, ${name}!`;
+  if (h < 18) return `Good afternoon, ${name}!`;
+  return `Good evening, ${name}!`;
 }
 
 function formatReadableDate(dateStr: string): string {
@@ -44,7 +42,7 @@ function formatReadableDate(dateStr: string): string {
     const localDate = new Date(parts[0], parts[1] - 1, parts[2]);
     return new Intl.DateTimeFormat('en-US', {
       weekday: 'long',
-      month: 'short',
+      month: 'long',
       day: 'numeric',
     }).format(localDate);
   }
@@ -58,6 +56,9 @@ export function TodayView() {
     todayLog,
     allLogs,
     habits,
+    projects,
+    kanban,
+    setScreen,
     toggleTopTask,
     addHabit,
     updateHabit,
@@ -72,7 +73,7 @@ export function TodayView() {
   const [editingHabit, setEditingHabit] = useState<HabitDef | null>(null);
   const [showAllHabits, setShowAllHabits] = useState(false);
 
-  const { current, next, progressPct } = getRankForXp(profile.total_xp);
+  const { current } = getRankForXp(profile.total_xp);
   const activeTasks = todayLog.top_tasks.filter((t) => t.title.trim().length > 0);
   const completedTasks = activeTasks.filter((t) => t.done).length;
 
@@ -87,12 +88,33 @@ export function TodayView() {
   const completedActionItems = completedTasks + completedHabits;
   const dailyPct =
     totalActionItems === 0 ? 0 : Math.round((completedActionItems / totalActionItems) * 100);
-  const nextTaskId = activeTasks.find((t) => !t.done)?.id ?? null;
 
-  const weeklyData = useMemo(() => getWeeklyActivityData(allLogs, habits), [allLogs, habits]);
+  const nextTask = activeTasks.find((t) => !t.done) ?? null;
   const boostRemaining = formatRemainingTime(profile.xp_boost_until);
   const habitXpAmount = computeXpGain(POINTS.HABIT_XP, profile);
   const taskXpAmount = computeXpGain(POINTS.TOP_TASK_XP, profile);
+
+  const remainingTaskXp = (activeTasks.length - completedTasks) * taskXpAmount;
+  const remainingHabitXp = (dueHabits.length - completedHabits) * habitXpAmount;
+  const remainingFocusXp = remainingTaskXp + remainingHabitXp;
+
+  const activeProject = useMemo(() => {
+    if (projects.length === 0) return null;
+    return [...projects].sort((a, b) => b.updated_at.localeCompare(a.updated_at))[0];
+  }, [projects]);
+
+  const nextProjectTask = useMemo(() => {
+    if (!activeProject) return null;
+    const tasks = kanban.filter((t) => t.project_key === activeProject.id && t.status !== 'done');
+    const doing = tasks.find((t) => t.status === 'doing');
+    return doing ?? tasks[0] ?? null;
+  }, [activeProject, kanban]);
+
+  const activeProjectDoneCount = useMemo(() => {
+    if (!activeProject) return { done: 0, total: 0 };
+    const all = kanban.filter((t) => t.project_key === activeProject.id);
+    return { done: all.filter((t) => t.status === 'done').length, total: all.length };
+  }, [activeProject, kanban]);
 
   const handleToggleTopTask = (taskId: string, currentlyDone: boolean) => {
     toggleTopTask(taskId);
@@ -109,24 +131,16 @@ export function TodayView() {
   };
 
   return (
-    <div className="mx-auto max-w-2xl">
-      {/* Header with Greeting + Strategic Low-Energy Mode Toggle */}
-      <header className="flex flex-col gap-3 px-0.5 sm:flex-row sm:items-start sm:justify-between">
+    <div className="mx-auto max-w-2xl space-y-6">
+      {/* Greeting Header + Low-Energy Switch */}
+      <header className="flex flex-col gap-3 px-0.5 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="font-serif text-[30px] font-bold italic leading-tight tracking-[-0.015em] text-ink sm:text-[34px]">
+          <p className="text-[13px] font-semibold text-subink">
+            {formatReadableDate(todayLog.log_date)}
+          </p>
+          <h1 className="mt-0.5 font-serif text-[30px] font-bold italic leading-tight tracking-[-0.015em] text-ink sm:text-[34px]">
             {profile.bad_day_mode ? `Rest Gently, ${displayName}` : getGreeting(displayName)}
           </h1>
-          <p className="mt-1 text-[14px] font-semibold text-subink">
-            {getMotivationLine(completedActionItems, totalActionItems, profile.bad_day_mode)}
-          </p>
-          <p className="mt-1 text-[13px] font-semibold tabular-nums text-subink/85">
-            {formatReadableDate(todayLog.log_date)} ·{' '}
-            <NumberFlow value={profile.streak_count} suffix="d streak" /> ·{' '}
-            <NumberFlow
-              value={profile.weekly_freezes_left}
-              suffix={profile.weekly_freezes_left === 1 ? ' freeze' : ' freezes'}
-            />
-          </p>
         </div>
 
         <button
@@ -134,79 +148,16 @@ export function TodayView() {
           role="switch"
           aria-checked={profile.bad_day_mode}
           onClick={toggleBadDayMode}
-          className={`inline-flex min-h-[42px] shrink-0 items-center gap-2 self-start rounded-full px-4 py-2 text-[13px] font-bold transition-all ${
+          className={`inline-flex min-h-[38px] shrink-0 items-center gap-1.5 self-start rounded-full px-3.5 py-1.5 text-[12px] font-bold transition-colors sm:self-auto ${
             profile.bad_day_mode
-              ? 'bg-winfill text-white shadow-md ring-2 ring-win/40'
-              : 'neu-btn text-ink'
+              ? 'bg-winfill text-white'
+              : 'neu-btn text-subink hover:text-ink'
           }`}
         >
-          <ShieldIcon className="h-4 w-4 shrink-0" weight={profile.bad_day_mode ? 'fill' : 'regular'} />
+          <ShieldIcon className="h-3.5 w-3.5 shrink-0" weight={profile.bad_day_mode ? 'fill' : 'regular'} />
           <span>{profile.bad_day_mode ? 'Low-Energy: ON' : 'Low-Energy Mode'}</span>
         </button>
       </header>
-
-      {/* Low-Energy Banner */}
-      {profile.bad_day_mode && (
-        <div className="liquid-glass-card mt-4 flex items-center gap-3 rounded-[18px] border-win/40 bg-win/10 px-4 py-3 text-[13px] font-bold text-win">
-          <ShieldIcon className="h-5 w-5 shrink-0" weight="fill" />
-          <span>
-            Low-Energy Mode Active: Work tasks hidden, streak frozen, and chats muted.
-          </span>
-        </div>
-      )}
-
-      {/* Hero Liquid Glass Progress Card */}
-      <section aria-label="Daily progress" className="coquette-hero mt-5 rounded-[26px] p-5">
-        <div className="flex items-center justify-between gap-5">
-          <div className="min-w-0 flex-1 space-y-3">
-            <div className="flex flex-wrap items-center gap-2">
-              <div className="flex items-center gap-2">
-                <RankBadge rankId={current.id} size={28} />
-                <span className="text-[14px] font-bold text-ink">{current.name} Rank</span>
-              </div>
-              {boostRemaining && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-accentfill px-2.5 py-0.5 text-[11px] font-bold text-white">
-                  <SparkleIcon className="h-3 w-3" weight="fill" />
-                  2x XP ({boostRemaining})
-                </span>
-              )}
-            </div>
-
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between gap-2 text-[13px]">
-                <span className="font-bold tabular-nums text-ink">
-                  <NumberFlow value={profile.weekly_xp} suffix=" wk XP" />
-                </span>
-                <span className="font-semibold tabular-nums text-subink">
-                  {next ? `${next.minXp - profile.total_xp} XP to ${next.name}` : 'Max Rank'}
-                </span>
-              </div>
-              <ProgressBar value={progressPct} max={100} tone="win" heightClass="h-2" />
-            </div>
-
-            <p className="text-[13px] font-semibold text-subink">
-              {profile.bad_day_mode
-                ? 'Rest checklist active below'
-                : totalActionItems === 0
-                ? 'Add priority tasks or habits to start tracking today'
-                : `${completedActionItems} of ${totalActionItems} daily focus items complete`}
-            </p>
-          </div>
-
-          <ProgressRing
-            pct={profile.bad_day_mode ? 100 : dailyPct}
-            size={80}
-            stroke={7}
-            label={profile.bad_day_mode ? 'Rest' : `${dailyPct}%`}
-            value={profile.bad_day_mode ? undefined : dailyPct}
-            suffix="%"
-            sublabel={profile.bad_day_mode ? 'paused' : 'today'}
-          />
-        </div>
-      </section>
-
-      {/* Elevate-Style Visual Progress Charts */}
-      <TodayCharts weeklyData={weeklyData} streakCount={profile.streak_count} />
 
       <AnimatePresence mode="wait">
         {profile.bad_day_mode ? (
@@ -216,18 +167,18 @@ export function TodayView() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.16, ease: [0.23, 1, 0.32, 1] }}
+            className="space-y-5"
           >
-            <section className="mt-7 space-y-3">
-              <div className="px-0.5">
-                <h2 className="text-[18px] font-bold tracking-[-0.015em] text-ink">
-                  Low-Energy Checklist
-                </h2>
-                <p className="mt-0.5 text-[13px] text-subink">
-                  Work tasks are hidden. Zero pressure today.
-                </p>
+            <div className="rounded-[20px] border border-win/40 bg-win/10 p-4 text-[13px] font-bold text-win">
+              <div className="flex items-center gap-2.5">
+                <ShieldIcon className="h-5 w-5 shrink-0" weight="fill" />
+                <span>Low-Energy Mode active. Work tasks paused, streak frozen, and chats muted.</span>
               </div>
+            </div>
 
-              <div className="space-y-2.5">
+            <section className="space-y-2.5">
+              <h2 className="px-0.5 text-[16px] font-bold text-ink">Low-Energy Checklist</h2>
+              <div className="neu-card divide-y divide-separator overflow-hidden rounded-[20px]">
                 {todayLog.bad_day_items.map((item) => (
                   <button
                     key={item.id}
@@ -235,17 +186,13 @@ export function TodayView() {
                     role="checkbox"
                     aria-checked={item.done}
                     onClick={() => toggleBadDayItem(item.id)}
-                    className={`flex min-h-[56px] w-full items-center gap-3.5 rounded-[18px] px-4 py-3 text-left transition-all ${
-                      item.done
-                        ? 'neu-inset border border-win/35 bg-win/10'
-                        : 'neu-card hover-row'
-                    }`}
+                    className="flex min-h-[56px] w-full items-center gap-3.5 px-4 py-3 text-left transition-colors hover:bg-muted/35"
                   >
                     <span
                       className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full transition-colors ${
                         item.done
                           ? 'bg-winfill text-white'
-                          : 'border-2 border-subink/45 bg-surface'
+                          : 'border-2 border-subink/40 bg-surface'
                       }`}
                     >
                       {item.done && <CheckIcon className="h-3.5 w-3.5" weight="bold" />}
@@ -269,120 +216,292 @@ export function TodayView() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.16, ease: [0.23, 1, 0.32, 1] }}
+            className="space-y-6"
           >
-            {/* High-Contrast Priority Tasks */}
-            <section className="mt-7 space-y-3">
-              <div className="flex items-center justify-between px-0.5">
-                <div className="flex items-center gap-2.5">
-                  <h2 className="text-[18px] font-bold tracking-[-0.015em] text-ink">
-                    Priority Tasks
-                  </h2>
-                  <span className="rounded-full bg-accent/15 px-2.5 py-0.5 text-[11px] font-bold text-accent">
-                    Top 3
+            {/* 1. Hero Daily Focus Card (Larpr Daily Challenge style) */}
+            <section aria-label="Daily focus" className="larpr-hero rounded-[24px] p-5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="flex h-10 w-10 items-center justify-center rounded-[12px] bg-white/15">
+                  <LightningIcon className="h-5 w-5 text-white" weight="fill" />
+                </span>
+                {boostRemaining && (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-white/20 px-2.5 py-1 text-[11px] font-bold text-white">
+                    <SparkleIcon className="h-3 w-3" weight="fill" />
+                    2x XP ({boostRemaining})
                   </span>
-                  <span className="text-[13px] font-semibold tabular-nums text-subink">
-                    {completedTasks}/{activeTasks.length || 3} done
+                )}
+              </div>
+
+              <h2 className="mt-4 text-[24px] font-bold leading-tight tracking-tight text-white">
+                {nextTask
+                  ? nextTask.title
+                  : activeTasks.length > 0 && completedTasks === activeTasks.length
+                  ? 'All daily priorities complete'
+                  : "Lock in today's Top 3"}
+              </h2>
+
+              <p className="mt-1 text-[12px] font-bold uppercase tracking-[0.08em] text-white/80">
+                Daily Focus · {completedActionItems}/{totalActionItems} items done
+              </p>
+
+              <p className="mt-2.5 text-[14px] font-medium leading-snug text-white/90">
+                {nextTask
+                  ? `First step: ${nextTask.firstStep || 'Start for 2 minutes'}`
+                  : activeTasks.length > 0
+                  ? 'Everything on your priority list is checked off. Keep your habits steady.'
+                  : 'Pick up to 3 high-impact tasks to stay focused without overwhelm.'}
+              </p>
+
+              <div className="mt-4 flex flex-wrap gap-1.5">
+                <span className="rounded-lg bg-white/18 px-2.5 py-1 text-[12px] font-bold text-white">
+                  {current.name} Rank
+                </span>
+                <span className="rounded-lg bg-white/18 px-2.5 py-1 text-[12px] font-bold text-white">
+                  {activeTasks.length} priorities
+                </span>
+                <span className="rounded-lg bg-white/18 px-2.5 py-1 text-[12px] font-bold text-white">
+                  {dueHabits.length} habits
+                </span>
+                {remainingFocusXp > 0 && (
+                  <span className="rounded-lg bg-white/18 px-2.5 py-1 text-[12px] font-bold tabular-nums text-white">
+                    Up to {remainingFocusXp} XP left
                   </span>
+                )}
+              </div>
+
+              <button
+                type="button"
+                onClick={() => {
+                  if (nextTask) {
+                    handleToggleTopTask(nextTask.id, nextTask.done);
+                  } else {
+                    setCheckInOpen(true);
+                  }
+                }}
+                className="larpr-cta mt-5 flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full px-5 text-[14px] font-bold"
+              >
+                <span className="truncate">
+                  {nextTask
+                    ? `Complete "${nextTask.title}"`
+                    : activeTasks.length > 0
+                    ? 'Review priorities'
+                    : "Set today's Top 3"}
+                </span>
+                <ArrowRightIcon className="h-4 w-4 shrink-0" weight="bold" />
+              </button>
+            </section>
+
+            {/* 2. Continue Active Project Card (Larpr Continue Roadmap style) */}
+            <section aria-label="Continue project" className="neu-card rounded-[22px] p-4">
+              <div className="flex items-start gap-3">
+                <span className="neu-inset flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] text-accent">
+                  <KanbanIcon className="h-5 w-5" weight="bold" />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="text-[11px] font-extrabold uppercase tracking-[0.09em] text-subink">
+                    Continue Project
+                  </p>
+                  <div className="mt-0.5 flex items-center gap-2">
+                    {activeProject && (
+                      <span
+                        className="h-2.5 w-2.5 shrink-0 rounded-full"
+                        style={{ backgroundColor: activeProject.color }}
+                      />
+                    )}
+                    <h2 className="truncate text-[17px] font-bold text-ink">
+                      {activeProject ? activeProject.name : 'No active project yet'}
+                    </h2>
+                  </div>
                 </div>
+              </div>
+
+              <div className="mt-3 rounded-[14px] border border-separator bg-muted/45 px-3.5 py-3">
+                {activeProject ? (
+                  <>
+                    <p className="text-[11px] font-semibold tabular-nums text-subink">
+                      {activeProjectDoneCount.done} of {activeProjectDoneCount.total} milestones done · +50 XP each
+                    </p>
+                    <p className="mt-0.5 truncate text-[15px] font-bold text-ink">
+                      {nextProjectTask
+                        ? nextProjectTask.title
+                        : activeProjectDoneCount.total > 0
+                        ? 'All milestones complete!'
+                        : 'Add your first milestone on the board'}
+                    </p>
+                  </>
+                ) : (
+                  <p className="text-[13px] font-medium text-subink">
+                    Create a board in Projects to track tasks, subtasks, and +50 XP milestones.
+                  </p>
+                )}
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setScreen('projects')}
+                className="larpr-cta mt-3.5 flex min-h-[44px] w-full items-center justify-center rounded-full px-5 text-[14px] font-bold"
+              >
+                {activeProject ? 'Open board' : 'Create project'}
+              </button>
+            </section>
+
+            {/* 3. Your Progress 2x2 Bento Stat Grid */}
+            <section className="space-y-2.5">
+              <h2 className="px-0.5 text-[16px] font-bold tracking-[-0.01em] text-ink">
+                Your progress
+              </h2>
+
+              <div className="neu-card grid grid-cols-2 divide-x divide-y divide-separator overflow-hidden rounded-[22px]">
+                <div className="p-4">
+                  <p className="text-[11px] font-extrabold uppercase tracking-[0.09em] text-subink">
+                    Today
+                  </p>
+                  <p className="mt-1.5 text-[24px] font-bold leading-none tabular-nums text-ink">
+                    <NumberFlow value={completedActionItems} />
+                    <span className="text-[16px] font-semibold text-subink">
+                      {' '}
+                      / {totalActionItems}
+                    </span>
+                  </p>
+                  <p className="mt-1.5 text-[12px] font-medium text-subink">
+                    {dailyPct}% complete
+                  </p>
+                </div>
+
+                <div className="p-4">
+                  <p className="text-[11px] font-extrabold uppercase tracking-[0.09em] text-subink">
+                    Streak
+                  </p>
+                  <p className="mt-1.5 text-[24px] font-bold leading-none tabular-nums text-ink">
+                    <NumberFlow value={profile.streak_count} />{' '}
+                    <span className="text-[16px] font-semibold text-subink">
+                      {profile.streak_count === 1 ? 'day' : 'days'}
+                    </span>
+                  </p>
+                  <p className="mt-1.5 text-[12px] font-medium text-subink">
+                    Complete a task to keep it going
+                  </p>
+                </div>
+
+                <div className="p-4">
+                  <p className="text-[11px] font-extrabold uppercase tracking-[0.09em] text-subink">
+                    This week
+                  </p>
+                  <p className="mt-1.5 text-[24px] font-bold leading-none tabular-nums text-ink">
+                    <NumberFlow value={profile.weekly_xp} />{' '}
+                    <span className="text-[16px] font-semibold text-subink">XP</span>
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setScreen('arena')}
+                    className="mt-1.5 text-[12px] font-bold text-ink underline underline-offset-2 hover:text-accent"
+                  >
+                    See leaderboard
+                  </button>
+                </div>
+
+                <div className="p-4">
+                  <p className="text-[11px] font-extrabold uppercase tracking-[0.09em] text-subink">
+                    Freezes
+                  </p>
+                  <p className="mt-1.5 text-[24px] font-bold leading-none tabular-nums text-ink">
+                    <NumberFlow value={profile.weekly_freezes_left} />{' '}
+                    <span className="text-[16px] font-semibold text-subink">left</span>
+                  </p>
+                  <p className="mt-1.5 text-[12px] font-medium text-subink">
+                    Protects your streak
+                  </p>
+                </div>
+              </div>
+            </section>
+
+            {/* 4. Priority Tasks (Today's goals grouped list) */}
+            <section className="space-y-2.5">
+              <div className="flex items-center justify-between px-0.5">
+                <h2 className="text-[16px] font-bold tracking-[-0.01em] text-ink">
+                  Today&apos;s priorities
+                </h2>
                 <button
                   type="button"
                   onClick={() => setCheckInOpen(true)}
-                  className="neu-btn inline-flex min-h-[38px] items-center gap-1.5 rounded-full px-3.5 text-[13px] font-bold text-accent"
+                  className="inline-flex items-center gap-1 text-[13px] font-bold text-accent hover:underline"
                 >
                   <PencilSimpleIcon className="h-3.5 w-3.5" weight="bold" />
-                  <span>Edit Priorities</span>
+                  <span>Edit Top 3</span>
                 </button>
               </div>
 
               {activeTasks.length === 0 ? (
-                <div className="neu-card rounded-[22px] p-6 text-center">
-                  <p className="text-[15px] font-semibold text-subink">
+                <div className="neu-card rounded-[20px] p-6 text-center">
+                  <p className="text-[14px] font-semibold text-subink">
                     No priority tasks set for today yet.
                   </p>
                   <button
                     type="button"
                     onClick={() => setCheckInOpen(true)}
-                    className="coquette-btn mt-4 inline-flex min-h-[44px] items-center justify-center rounded-[14px] px-5 py-2.5 text-[14px] font-bold"
+                    className="larpr-cta mt-4 inline-flex min-h-[42px] items-center justify-center rounded-full px-5 text-[13px] font-bold"
                   >
-                    Set Today’s Top 3
+                    Set Today&apos;s Top 3
                   </button>
                 </div>
               ) : (
-                <div className="space-y-3">
-                  {activeTasks.map((task, idx) => {
-                    const isUpNext = task.id === nextTaskId;
-                    return (
-                      <motion.button
-                        key={task.id}
-                        type="button"
-                        role="checkbox"
-                        aria-checked={task.done}
-                        whileTap={{ scale: 0.985 }}
-                        onClick={() => handleToggleTopTask(task.id, task.done)}
-                        className={`flex min-h-[68px] w-full items-start gap-3.5 rounded-[20px] px-4 py-4 text-left transition-all ${
-                          task.done
-                            ? 'neu-inset border border-win/35 bg-win/10'
-                            : isUpNext
-                            ? 'neu-card border-2 border-accent ring-4 ring-accent/10'
-                            : 'neu-card hover-row'
-                        }`}
-                      >
+                <div className="neu-card divide-y divide-separator overflow-hidden rounded-[22px]">
+                  {activeTasks.map((task, idx) => (
+                    <button
+                      key={task.id}
+                      type="button"
+                      role="checkbox"
+                      aria-checked={task.done}
+                      onClick={() => handleToggleTopTask(task.id, task.done)}
+                      className="flex min-h-[64px] w-full items-center justify-between gap-3 px-4 py-3.5 text-left transition-colors hover:bg-muted/35"
+                    >
+                      <div className="flex min-w-0 flex-1 items-center gap-3">
                         <span
-                          className={`mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[12px] font-bold transition-colors ${
+                          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-[11px] text-[13px] font-bold transition-colors ${
                             task.done
-                              ? 'bg-winfill text-white shadow-sm'
-                              : isUpNext
-                              ? 'bg-accentfill text-white shadow-sm'
-                              : 'neu-inset text-ink'
+                              ? 'bg-winfill text-white'
+                              : 'border border-separator bg-muted/70 text-ink'
                           }`}
                         >
                           {task.done ? <CheckIcon className="h-4 w-4" weight="bold" /> : idx + 1}
                         </span>
 
                         <div className="min-w-0 flex-1">
-                          <div className="flex flex-wrap items-center justify-between gap-2">
-                            <p
-                              className={`text-[16px] font-bold leading-snug ${
-                                task.done ? 'line-through text-win' : 'text-ink'
-                              }`}
-                            >
-                              {task.title}
-                            </p>
-                            <div className="flex items-center gap-1.5">
-                              {isUpNext && (
-                                <span className="rounded-full bg-accentfill px-2.5 py-0.5 text-[11px] font-bold text-white">
-                                  Up Next
-                                </span>
-                              )}
-                              <span
-                                className={`rounded-full px-2 py-0.5 text-[11px] font-bold tabular-nums ${
-                                  task.done ? 'bg-win/15 text-win' : 'bg-muted text-subink'
-                                }`}
-                              >
-                                {task.done ? 'Done' : `+${taskXpAmount} XP`}
-                              </span>
-                            </div>
-                          </div>
-                          <p className="mt-1 text-[13px] font-medium text-subink">
-                            First Step: {task.firstStep || 'Start for 2 minutes'}
+                          <p
+                            className={`truncate text-[15px] font-bold ${
+                              task.done ? 'line-through text-win' : 'text-ink'
+                            }`}
+                          >
+                            {task.title}
+                          </p>
+                          <p className="truncate text-[12px] font-semibold text-subink">
+                            {task.done ? 'Completed' : `+${taskXpAmount} XP · ${task.firstStep || 'Start for 2 minutes'}`}
                           </p>
                         </div>
-                      </motion.button>
-                    );
-                  })}
+                      </div>
+
+                      <span
+                        className={`shrink-0 text-[13px] font-bold tabular-nums ${
+                          task.done ? 'text-win' : 'text-subink'
+                        }`}
+                      >
+                        {task.done ? '1/1' : '0/1'}
+                      </span>
+                    </button>
+                  ))}
                 </div>
               )}
             </section>
 
-            {/* TickTick-Style Editable Daily Habits */}
-            <section className="mt-8 space-y-3">
+            {/* 5. Daily Habits with 10-Segment Progress Bars */}
+            <section className="space-y-2.5">
               <div className="flex flex-wrap items-center justify-between gap-2 px-0.5">
-                <div className="flex items-baseline gap-2.5">
-                  <h2 className="text-[18px] font-bold tracking-[-0.015em] text-ink">
-                    Daily Habits
+                <div className="flex items-baseline gap-2">
+                  <h2 className="text-[16px] font-bold tracking-[-0.01em] text-ink">
+                    Daily habits
                   </h2>
-                  <span className="text-[13px] font-semibold tabular-nums text-subink">
-                    {completedHabits}/{dueHabits.length} due today
+                  <span className="text-[12px] font-semibold tabular-nums text-subink">
+                    {completedHabits}/{dueHabits.length} due
                   </span>
                 </div>
 
@@ -391,7 +510,7 @@ export function TodayView() {
                     <button
                       type="button"
                       onClick={() => setShowAllHabits((v) => !v)}
-                      className="neu-btn rounded-full px-3 py-1.5 text-[12px] font-bold text-subink hover:text-ink"
+                      className="neu-btn rounded-full px-3 py-1 text-[12px] font-bold text-subink hover:text-ink"
                     >
                       {showAllHabits ? 'Due Today' : `Show All (${habits.length})`}
                     </button>
@@ -402,7 +521,7 @@ export function TodayView() {
                       setEditingHabit(null);
                       setHabitModalOpen(true);
                     }}
-                    className="neu-btn inline-flex min-h-[38px] items-center gap-1.5 rounded-full px-3.5 text-[13px] font-bold text-accent"
+                    className="neu-btn inline-flex min-h-[34px] items-center gap-1 rounded-full px-3 text-[12px] font-bold text-accent"
                   >
                     <PlusIcon className="h-3.5 w-3.5" weight="bold" />
                     <span>New Habit</span>
@@ -411,9 +530,9 @@ export function TodayView() {
               </div>
 
               {habits.length === 0 ? (
-                <div className="neu-card rounded-[22px] p-6 text-center">
-                  <p className="text-[15px] font-semibold text-subink">
-                    No habits created yet. Build habits with custom schedules, goals, and icons.
+                <div className="neu-card rounded-[20px] p-6 text-center">
+                  <p className="text-[14px] font-semibold text-subink">
+                    No habits created yet. Build daily routines with custom schedules and targets.
                   </p>
                   <button
                     type="button"
@@ -421,15 +540,15 @@ export function TodayView() {
                       setEditingHabit(null);
                       setHabitModalOpen(true);
                     }}
-                    className="coquette-btn mt-4 inline-flex min-h-[44px] items-center gap-1.5 rounded-[14px] px-5 py-2.5 text-[14px] font-bold"
+                    className="larpr-cta mt-4 inline-flex min-h-[42px] items-center gap-1.5 rounded-full px-5 text-[13px] font-bold"
                   >
                     <PlusIcon className="h-4 w-4" weight="bold" />
-                    Create Your First Habit
+                    <span>Create Your First Habit</span>
                   </button>
                 </div>
               ) : visibleHabits.length === 0 ? (
                 <div className="neu-card rounded-[20px] p-5 text-center">
-                  <p className="text-[14px] font-semibold text-subink">
+                  <p className="text-[13px] font-semibold text-subink">
                     No habits scheduled for today.
                   </p>
                 </div>

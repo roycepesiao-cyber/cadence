@@ -13,6 +13,7 @@ import { SidebarNav } from './components/SidebarNav';
 import { AppProvider, useApp } from './context/AppContext';
 import { getMuteNotice } from './lib/rivalEngine';
 import { ArenaScreen } from './screens/ArenaScreen';
+import { ProfileScreen } from './screens/ProfileScreen';
 import { ProjectsScreen } from './screens/ProjectsScreen';
 import { TodayView } from './screens/TodayView';
 import { ScreenId } from './types/cadence';
@@ -23,6 +24,7 @@ const SHORTCUT_SCREENS: Record<string, ScreenId> = {
   '1': 'today',
   '2': 'projects',
   '3': 'arena',
+  '4': 'profile',
 };
 
 function loadAppearance(): AppearanceMode {
@@ -162,6 +164,7 @@ function CadenceShell() {
               {screen === 'today' && <TodayView />}
               {screen === 'projects' && <ProjectsScreen />}
               {screen === 'arena' && <ArenaScreen />}
+              {screen === 'profile' && <ProfileScreen onOpenSettings={() => setSettingsOpen(true)} />}
             </motion.div>
           </main>
         </div>

@@ -355,7 +355,7 @@ export function ProjectsScreen() {
             setEditingProject(null);
             setProjectModalOpen(true);
           }}
-          className="coquette-btn inline-flex min-h-[42px] items-center gap-1.5 self-start rounded-full px-4 py-2 text-[13px] font-bold sm:self-auto"
+          className="larpr-cta inline-flex min-h-[42px] items-center gap-1.5 self-start rounded-full px-4 py-2 text-[13px] font-bold sm:self-auto"
         >
           <Plus className="h-4 w-4" />
           <span>New Project</span>
@@ -363,7 +363,7 @@ export function ProjectsScreen() {
       </header>
 
       {projects.length === 0 ? (
-        <div className="neu-card mt-8 rounded-[26px] p-10 text-center">
+        <div className="neu-card mt-8 rounded-[24px] p-10 text-center">
           <div className="neu-inset mx-auto flex h-14 w-14 items-center justify-center rounded-[18px] text-accent">
             <FolderKanban className="h-7 w-7" />
           </div>
@@ -379,7 +379,7 @@ export function ProjectsScreen() {
               setEditingProject(null);
               setProjectModalOpen(true);
             }}
-            className="coquette-btn mt-5 inline-flex min-h-[46px] items-center gap-2 rounded-[16px] px-6 py-2.5 text-[14px] font-bold"
+            className="larpr-cta mt-5 inline-flex min-h-[46px] items-center gap-2 rounded-full px-6 py-2.5 text-[14px] font-bold"
           >
             <Plus className="h-4 w-4" />
             <span>Create First Project</span>
@@ -395,9 +395,9 @@ export function ProjectsScreen() {
                   key={proj.id}
                   type="button"
                   onClick={() => setActiveProjectId(proj.id)}
-                  className={`inline-flex min-h-[40px] items-center gap-2 rounded-full px-4 py-1.5 text-[13px] font-bold transition-all ${
+                  className={`inline-flex min-h-[40px] items-center gap-2 rounded-full px-4 py-1.5 text-[13px] font-bold transition-colors ${
                     active
-                      ? 'neu-card border-2 border-accent text-ink'
+                      ? 'larpr-cta'
                       : 'neu-btn text-subink hover:text-ink'
                   }`}
                 >
@@ -440,7 +440,7 @@ export function ProjectsScreen() {
             />
             <button
               type="submit"
-              className="coquette-btn inline-flex min-h-[44px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[12px] px-4 py-2 text-[14px] font-bold sm:px-5"
+              className="larpr-cta inline-flex min-h-[44px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-5 py-2 text-[14px] font-bold"
             >
               <PlusIcon className="h-4 w-4 shrink-0" weight="bold" />
               <span>Add Task</span>

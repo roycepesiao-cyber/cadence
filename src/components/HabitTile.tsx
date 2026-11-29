@@ -22,15 +22,14 @@ export function HabitTile({
   onIncrement,
   onEdit,
 }: HabitTileProps) {
-  const [burstKey, setBurstKey] = useState(0);
   const [showXpFloat, setShowXpFloat] = useState(false);
 
   const target = getHabitTarget(habit);
   const completed = progress >= target;
   const pct = Math.min(100, Math.round((progress / target) * 100));
+  const filledSegments = Math.round((pct / 100) * 10);
 
   const triggerCelebration = () => {
-    setBurstKey((k) => k + 1);
     setShowXpFloat(true);
     window.setTimeout(() => setShowXpFloat(false), 850);
   };
@@ -54,30 +53,11 @@ export function HabitTile({
       : `${formatHabitScheduleSummary(habit)} · ${formatHabitDurationLabel(habit)}`;
 
   return (
-    <motion.div
-      animate={completed ? { scale: [1, 1.02, 1] } : { scale: 1 }}
-      transition={{ duration: 0.26, ease: [0.23, 1, 0.32, 1] }}
-      className={`relative overflow-hidden rounded-[20px] p-3.5 transition-all ${
-        completed
-          ? 'neu-inset border border-win/35 bg-win/10'
-          : 'neu-card border border-separator'
+    <div
+      className={`neu-card rounded-[18px] p-3.5 transition-colors ${
+        completed ? 'border-win/45 bg-win/[0.06]' : ''
       }`}
     >
-      {/* Radial ring burst */}
-      <AnimatePresence>
-        {burstKey > 0 && completed && (
-          <motion.span
-            key={burstKey}
-            initial={{ scale: 0.4, opacity: 0.55 }}
-            animate={{ scale: 3, opacity: 0 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.5, ease: 'easeOut' }}
-            aria-hidden="true"
-            className="pointer-events-none absolute left-6 top-6 h-8 w-8 rounded-full border-2 border-win"
-          />
-        )}
-      </AnimatePresence>
-
       <div className="flex items-start justify-between gap-2.5">
         <button
           type="button"
@@ -85,9 +65,9 @@ export function HabitTile({
           className="flex min-w-0 flex-1 items-center gap-3 text-left"
         >
           <span
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[13px] shadow-sm transition-transform active:scale-95"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] transition-transform active:scale-95"
             style={{
-              backgroundColor: completed ? habit.color : `${habit.color}20`,
+              backgroundColor: completed ? habit.color : `${habit.color}1F`,
               color: completed ? '#FFFFFF' : habit.color,
             }}
           >
@@ -101,7 +81,7 @@ export function HabitTile({
                   strokeLinejoin="round"
                   initial={{ pathLength: 0 }}
                   animate={{ pathLength: 1 }}
-                  transition={{ duration: 0.24, ease: 'easeOut' }}
+                  transition={{ duration: 0.22, ease: 'easeOut' }}
                 />
               </svg>
             ) : (
@@ -126,9 +106,9 @@ export function HabitTile({
                 key="xp-pop"
                 initial={{ opacity: 0, y: 6, scale: 0.85 }}
                 animate={{ opacity: 1, y: -3, scale: 1 }}
-                exit={{ opacity: 0, y: -12 }}
-                transition={{ duration: 0.45 }}
-                className="inline-flex rounded-full bg-winfill px-2.5 py-0.5 text-[11px] font-bold tabular-nums text-white shadow-sm"
+                exit={{ opacity: 0, y: -10 }}
+                transition={{ duration: 0.4 }}
+                className="inline-flex rounded-full bg-winfill px-2.5 py-0.5 text-[11px] font-bold tabular-nums text-white"
               >
                 +{xpAmount} XP
               </motion.span>
@@ -154,50 +134,56 @@ export function HabitTile({
         </div>
       </div>
 
-      {/* Numerical Goal Controls */}
-      {habit.goalType === 'number' && (
-        <div className="mt-3 flex items-center gap-2.5">
-          <div className="min-w-0 flex-1">
-            <div className="mb-1 flex items-center justify-between text-[11px] font-bold tabular-nums">
-              <span className={completed ? 'text-win' : 'text-ink'}>
-                {progress} / {target} {habit.unit}
-              </span>
-              <span className="text-subink">{pct}%</span>
-            </div>
-            <div className="neu-inset h-1.5 w-full overflow-hidden rounded-full">
-              <div
-                className="h-full rounded-full transition-all duration-300"
-                style={{
-                  width: `${pct}%`,
-                  backgroundColor: completed ? 'rgb(var(--win-rgb))' : habit.color,
-                }}
-              />
-            </div>
-          </div>
+      {/* Larpr-style 10-Segment Progress Row */}
+      <div className="mt-3 flex items-center justify-between gap-2.5">
+        <div className="flex flex-1 items-center gap-1" aria-hidden="true">
+          {Array.from({ length: 10 }).map((_, i) => (
+            <span
+              key={i}
+              className="h-2 flex-1 rounded-[2px] transition-colors"
+              style={{
+                backgroundColor:
+                  i < filledSegments
+                    ? completed
+                      ? 'rgb(var(--win-rgb))'
+                      : habit.color
+                    : 'rgb(var(--muted-rgb))',
+              }}
+            />
+          ))}
+        </div>
 
-          <div className="flex items-center gap-1">
+        {habit.goalType === 'number' ? (
+          <div className="flex shrink-0 items-center gap-1.5">
+            <span className="text-[11px] font-bold tabular-nums text-subink">
+              {progress}/{target} {habit.unit}
+            </span>
             <button
               type="button"
               disabled={progress <= 0}
               onClick={() => handleStep(-1)}
               aria-label={`Decrease ${habit.name}`}
-              className="neu-btn flex h-8 w-8 items-center justify-center rounded-[10px] text-subink disabled:opacity-35"
+              className="neu-btn flex h-7 w-7 items-center justify-center rounded-[8px] text-subink disabled:opacity-35"
             >
-              <Minus className="h-3.5 w-3.5" />
+              <Minus className="h-3 w-3" />
             </button>
             <button
               type="button"
               onClick={() => handleStep(1)}
               aria-label={`Add 1 to ${habit.name}`}
-              className="flex h-8 items-center gap-0.5 rounded-[10px] px-2.5 text-[12px] font-bold text-white shadow-sm transition-transform active:scale-95"
+              className="flex h-7 items-center gap-0.5 rounded-[8px] px-2 text-[11px] font-bold text-white transition-transform active:scale-95"
               style={{ backgroundColor: habit.color }}
             >
-              <Plus className="h-3.5 w-3.5" />
+              <Plus className="h-3 w-3" />
               <span>1</span>
             </button>
           </div>
-        </div>
-      )}
-    </motion.div>
+        ) : (
+          <span className="shrink-0 text-[11px] font-bold tabular-nums text-subink">
+            {pct}%
+          </span>
+        )}
+      </div>
+    </div>
   );
 }

@@ -111,6 +111,100 @@ export function getWeeklyActivityData(
   return points;
 }
 
+export function getFourWeekActivityData(
+  logs: Record<string, DailyLog>,
+  habits: HabitDef[]
+): { days: DayActivityPoint[]; activeDays: number } {
+  const today = new Date();
+  const todayKey = getTodayKey(today);
+  const days: DayActivityPoint[] = [];
+  let activeDays = 0;
+
+  for (let offset = 27; offset >= 0; offset--) {
+    const d = new Date(today.getFullYear(), today.getMonth(), today.getDate() - offset);
+    const key = getTodayKey(d);
+    const log = logs[key];
+    const dayLabel = new Intl.DateTimeFormat('en-US', {
+      month: 'short',
+      day: 'numeric',
+    }).format(d);
+    const shortLabel = new Intl.DateTimeFormat('en-US', { weekday: 'short' })
+      .format(d)
+      .slice(0, 1);
+
+    const scheduledHabits = habits.filter((h) => isHabitScheduledForDate(h, key));
+    const activeTasks = log ? log.top_tasks.filter((t) => t.title.trim().length > 0) : [];
+    const doneTasks = activeTasks.filter((t) => t.done).length;
+    const doneHabits = scheduledHabits.filter((h) => isHabitCompletedOnDate(h, log)).length;
+
+    const totalCount = activeTasks.length + scheduledHabits.length;
+    const completedCount = doneTasks + doneHabits;
+    const pct = totalCount === 0 ? 0 : Math.round((completedCount / totalCount) * 100);
+    const frozen = Boolean(log?.freeze_used);
+
+    if (completedCount > 0 || frozen) {
+      activeDays += 1;
+    }
+
+    days.push({
+      dateKey: key,
+      dayLabel,
+      shortLabel,
+      completedCount,
+      totalCount,
+      pct,
+      isToday: key === todayKey,
+      frozen,
+    });
+  }
+
+  return { days, activeDays };
+}
+
+export interface HabitConsistencyStat {
+  habit: HabitDef;
+  pct: number;
+  completedDays: number;
+  scheduledDays: number;
+}
+
+export function getHabitConsistencyStats(
+  logs: Record<string, DailyLog>,
+  habits: HabitDef[],
+  lookbackDays = 14
+): HabitConsistencyStat[] {
+  const today = new Date();
+
+  return habits.map((habit) => {
+    let scheduledDays = 0;
+    let completedDays = 0;
+
+    for (let offset = lookbackDays - 1; offset >= 0; offset--) {
+      const d = new Date(today.getFullYear(), today.getMonth(), today.getDate() - offset);
+      const key = getTodayKey(d);
+      if (!isHabitScheduledForDate(habit, key)) continue;
+      scheduledDays += 1;
+      if (isHabitCompletedOnDate(habit, logs[key])) {
+        completedDays += 1;
+      }
+    }
+
+    const pct = scheduledDays === 0 ? 0 : Math.round((completedDays / scheduledDays) * 100);
+    return { habit, pct, completedDays, scheduledDays };
+  });
+}
+
+export function getMemberCode(userId: string): string {
+  const src = userId || 'cadence';
+  let hash = 2166136261;
+  for (let i = 0; i < src.length; i++) {
+    hash ^= src.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  const num = (hash >>> 0) % 1000000;
+  return `CAD-${String(num).padStart(6, '0')}`;
+}
+
 export function applyWeeklyResetAndAutoFreeze(
   profile: UserProfile,
   logs: Record<string, DailyLog>,
