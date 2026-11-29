@@ -135,9 +135,30 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [latestRivalPopup, setLatestRivalPopup] = useState<TrashTalkEntry | null>(null);
 
   const syncTimerRef = useRef<number | null>(null);
-  const suppressNextSyncRef = useRef<boolean>(false);
+  const skipNextDebouncedSyncRef = useRef<boolean>(false);
+  const initialSyncedUserRef = useRef<string | null>(null);
+  const stateVersionRef = useRef<number>(0);
+  const pendingSyncRef = useRef<boolean>(false);
   const isSyncingRef = useRef<boolean>(false);
   const lastProgressAtRef = useRef<number>(Date.now());
+  const latestStateRef = useRef({
+    profile,
+    allLogs,
+    habits,
+    projects,
+    kanban,
+    deletedKanbanIds,
+    arena,
+  });
+  latestStateRef.current = {
+    profile,
+    allLogs,
+    habits,
+    projects,
+    kanban,
+    deletedKanbanIds,
+    arena,
+  };
 
   const todayKey = getTodayKey();
   const todayLog = allLogs[todayKey] ?? createDailyLog(todayKey);
@@ -172,6 +193,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   // Hydrate per-user state whenever authUser changes
   useEffect(() => {
     if (!authUser) {
+      initialSyncedUserRef.current = null;
+      pendingSyncRef.current = false;
       setHydratedUserId(null);
       setCheckInOpen(false);
       return;
@@ -188,7 +211,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
     const reset = applyWeeklyResetAndAutoFreeze(loadedProfile, loadedLogs, loadedArena);
 
-    suppressNextSyncRef.current = true;
+    skipNextDebouncedSyncRef.current = true;
     setProfile(reset.profile);
     setAllLogs(reset.logs);
     setHabits(loadedHabits);
@@ -254,23 +277,33 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   // Silent background Supabase sync when authenticated via Supabase
   const runSilentSync = useCallback(async () => {
-    if (!authUser || authUser.mode !== 'supabase' || isSyncingRef.current) return;
+    if (!authUser || authUser.mode !== 'supabase') return;
+    if (isSyncingRef.current) {
+      pendingSyncRef.current = true;
+      return;
+    }
     const client = getEnvSupabaseClient();
     if (!client) return;
 
     isSyncingRef.current = true;
+    const startVersion = stateVersionRef.current;
+    const snapshot = latestStateRef.current;
     try {
       const { merged, error } = await syncWithSupabase(client, authUser.id, {
-        profile,
-        dailyLogs: allLogs,
-        habits,
-        projects,
-        kanban,
-        deletedKanbanIds,
-        arena,
+        profile: snapshot.profile,
+        dailyLogs: snapshot.allLogs,
+        habits: snapshot.habits,
+        projects: snapshot.projects,
+        kanban: snapshot.kanban,
+        deletedKanbanIds: snapshot.deletedKanbanIds,
+        arena: snapshot.arena,
       });
       if (error) return;
-      suppressNextSyncRef.current = true;
+      if (stateVersionRef.current !== startVersion) {
+        pendingSyncRef.current = true;
+        return;
+      }
+      skipNextDebouncedSyncRef.current = true;
       setProfile(merged.profile);
       setAllLogs(merged.dailyLogs);
       setHabits(merged.habits);
@@ -280,19 +313,34 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       setArena(merged.arena);
     } finally {
       isSyncingRef.current = false;
+      if (pendingSyncRef.current) {
+        pendingSyncRef.current = false;
+        void runSilentSync();
+      }
     }
-  }, [allLogs, arena, authUser, deletedKanbanIds, habits, kanban, profile, projects]);
+  }, [authUser]);
 
+  // Run initial cloud sync once per authenticated Supabase session after local hydration
   useEffect(() => {
     if (!authUser || authUser.mode !== 'supabase' || hydratedUserId !== authUser.id) return;
-    if (suppressNextSyncRef.current) {
-      suppressNextSyncRef.current = false;
-      runSilentSync();
+    if (initialSyncedUserRef.current === authUser.id) return;
+    initialSyncedUserRef.current = authUser.id;
+    void runSilentSync();
+  }, [authUser, hydratedUserId, runSilentSync]);
+
+  // Track local mutations and schedule debounced cloud sync
+  useEffect(() => {
+    if (!authUser || hydratedUserId !== authUser.id) return;
+    if (skipNextDebouncedSyncRef.current) {
+      skipNextDebouncedSyncRef.current = false;
       return;
     }
+    stateVersionRef.current += 1;
+    if (authUser.mode !== 'supabase') return;
+
     if (syncTimerRef.current) window.clearTimeout(syncTimerRef.current);
     syncTimerRef.current = window.setTimeout(() => {
-      runSilentSync();
+      void runSilentSync();
     }, 1400);
     return () => {
       if (syncTimerRef.current) window.clearTimeout(syncTimerRef.current);
