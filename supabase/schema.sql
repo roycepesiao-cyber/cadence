@@ -134,3 +134,14 @@ create policy "kanban_tasks_owner" on public.kanban_tasks
 drop policy if exists "arena_state_owner" on public.arena_state;
 create policy "arena_state_owner" on public.arena_state
   for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+-- Grant PostgREST table privileges to authenticated users (required alongside RLS)
+grant usage on schema public to anon, authenticated;
+grant select, insert, update, delete on
+  public.user_profile,
+  public.daily_logs,
+  public.habits,
+  public.projects,
+  public.kanban_tasks,
+  public.arena_state
+to authenticated;
