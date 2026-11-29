@@ -56,15 +56,15 @@ export function RivalChatDrawer({
 
   return (
     <>
-      {/* Random Timed Pop-up Notification Bubble */}
+      {/* Random Timed Pop-up Notification Bubble (top-right to avoid bottom-right Sonner toasts & bottom dock) */}
       <AnimatePresence>
         {popupEntry && !open && (
           <motion.div
-            initial={{ opacity: 0, y: 20, scale: 0.94 }}
+            initial={{ opacity: 0, y: -16, scale: 0.94 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 12, scale: 0.94 }}
+            exit={{ opacity: 0, y: -10, scale: 0.94 }}
             transition={{ type: 'spring', bounce: 0.2, duration: 0.35 }}
-            className="liquid-glass-modal fixed bottom-[calc(5.8rem+env(safe-area-inset-bottom))] right-4 z-40 w-[calc(100%-2rem)] max-w-xs rounded-[22px] p-4 md:bottom-6 md:right-6"
+            className="liquid-glass-modal fixed right-4 top-[calc(4.5rem+env(safe-area-inset-top))] z-40 w-[calc(100%-2rem)] max-w-xs rounded-[22px] p-4 md:right-6 md:top-6"
           >
             <div className="flex items-start justify-between gap-2">
               <button

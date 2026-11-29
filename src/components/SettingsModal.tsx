@@ -93,13 +93,17 @@ export function SettingsModal({
                 Personalize your account and theme.
               </Drawer.Description>
             </div>
-            <button
-              type="button"
-              onClick={onClose}
-              className="pressable min-h-[44px] rounded-full px-3 text-[15px] font-bold text-accent hover:opacity-80"
-            >
-              Done
-            </button>
+            <Drawer.Close asChild>
+              <button
+                type="button"
+                data-vaul-no-drag
+                onPointerDown={(e) => e.stopPropagation()}
+                onClick={onClose}
+                className="pressable min-h-[44px] rounded-full px-3 text-[15px] font-bold text-accent hover:opacity-80"
+              >
+                Done
+              </button>
+            </Drawer.Close>
           </div>
 
           <div className="flex-1 space-y-5 overflow-y-auto overflow-x-hidden px-5 pb-[calc(1.5rem+env(safe-area-inset-bottom))] pt-4 sm:pb-6">
@@ -119,6 +123,8 @@ export function SettingsModal({
                   </div>
                   <button
                     type="button"
+                    data-vaul-no-drag
+                    onPointerDown={(e) => e.stopPropagation()}
                     onClick={() => {
                       onClose();
                       signOut();
@@ -140,6 +146,7 @@ export function SettingsModal({
               <input
                 id="display-name-input"
                 type="text"
+                data-vaul-no-drag
                 value={nameInput}
                 onChange={(e) => setNameInput(e.target.value)}
                 onBlur={() => updateDisplayName(nameInput)}
@@ -157,6 +164,7 @@ export function SettingsModal({
               <div
                 role="radiogroup"
                 aria-label="Appearance mode"
+                data-vaul-no-drag
                 className="neu-inset grid grid-cols-3 gap-1 rounded-[14px] p-1"
               >
                 {APPEARANCE_OPTIONS.map((opt) => {
@@ -182,7 +190,7 @@ export function SettingsModal({
             {/* Color Theme */}
             <section>
               <h3 className="mb-2 px-1 text-[13px] font-bold text-subink">Color Theme</h3>
-              <div className="grid grid-cols-2 gap-2.5">
+              <div data-vaul-no-drag className="grid grid-cols-2 gap-2.5">
                 {(Object.keys(THEME_LABELS) as ThemeId[]).map((tId) => {
                   const unlocked = arena.purchased_themes.includes(tId);
                   const active = profile.active_theme === tId;

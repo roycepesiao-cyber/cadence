@@ -60,7 +60,7 @@ function KanbanCard({ task, colIdx, onOpenDetail, onMove, onDelete }: KanbanCard
   return (
     <div
       ref={setNodeRef}
-      className={`neu-card rounded-[16px] p-3.5 transition-all duration-150 ${
+      className={`neu-card min-w-0 rounded-[16px] p-3.5 transition-all duration-150 ${
         isDragging ? 'opacity-35' : 'opacity-100'
       }`}
     >
@@ -136,14 +136,14 @@ function KanbanCard({ task, colIdx, onOpenDetail, onMove, onDelete }: KanbanCard
         </div>
       )}
 
-      <div className="mt-3 flex items-center justify-between border-t border-separator pt-2">
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-1.5 border-t border-separator pt-2">
         <div className="flex items-center gap-1">
           {colIdx > 0 && (
             <button
               type="button"
               aria-label={`Move "${task.title}" to ${COLUMNS[colIdx - 1].label}`}
               onClick={() => onMove(task.id, COLUMNS[colIdx - 1].key)}
-              className="neu-btn flex h-8 w-8 items-center justify-center rounded-[10px] text-subink hover:text-ink"
+              className="neu-btn flex h-7 w-7 items-center justify-center rounded-[9px] text-subink hover:text-ink sm:h-8 sm:w-8 sm:rounded-[10px]"
             >
               <CaretLeftIcon className="h-4 w-4" />
             </button>
@@ -153,7 +153,7 @@ function KanbanCard({ task, colIdx, onOpenDetail, onMove, onDelete }: KanbanCard
               type="button"
               aria-label={`Move "${task.title}" to ${COLUMNS[colIdx + 1].label}`}
               onClick={() => onMove(task.id, COLUMNS[colIdx + 1].key)}
-              className="neu-btn flex h-8 w-8 items-center justify-center rounded-[10px] text-win"
+              className="neu-btn flex h-7 w-7 items-center justify-center rounded-[9px] text-win sm:h-8 sm:w-8 sm:rounded-[10px]"
             >
               <CaretRightIcon className="h-4 w-4" />
             </button>
@@ -165,7 +165,7 @@ function KanbanCard({ task, colIdx, onOpenDetail, onMove, onDelete }: KanbanCard
             type="button"
             aria-label={`Edit "${task.title}"`}
             onClick={() => onOpenDetail(task)}
-            className="neu-btn flex h-8 w-8 items-center justify-center rounded-[10px] text-subink hover:text-ink"
+            className="neu-btn flex h-7 w-7 items-center justify-center rounded-[9px] text-subink hover:text-ink sm:h-8 sm:w-8 sm:rounded-[10px]"
           >
             <PencilSimpleIcon className="h-3.5 w-3.5" />
           </button>
@@ -173,7 +173,7 @@ function KanbanCard({ task, colIdx, onOpenDetail, onMove, onDelete }: KanbanCard
             type="button"
             aria-label={`Delete "${task.title}"`}
             onClick={() => onDelete(task.id)}
-            className="neu-btn flex h-8 w-8 items-center justify-center rounded-[10px] text-subink hover:text-danger"
+            className="neu-btn flex h-7 w-7 items-center justify-center rounded-[9px] text-subink hover:text-danger sm:h-8 sm:w-8 sm:rounded-[10px]"
           >
             <TrashIcon className="h-3.5 w-3.5" />
           </button>
@@ -216,7 +216,7 @@ function KanbanColumn({
     <section
       ref={setNodeRef}
       aria-label={col.label}
-      className={`liquid-glass-card flex flex-col rounded-[22px] p-3.5 transition-all duration-150 ${
+      className={`liquid-glass-card flex min-w-0 flex-col rounded-[22px] p-3.5 transition-all duration-150 ${
         isOver ? 'ring-2 ring-accent' : ''
       }`}
     >
@@ -246,14 +246,14 @@ function KanbanColumn({
         )}
       </div>
 
-      <form onSubmit={handleInlineAdd} className="mt-3 flex gap-1.5 pt-2">
+      <form onSubmit={handleInlineAdd} className="mt-3 flex min-w-0 gap-1.5 pt-2">
         <input
           type="text"
           value={inlineText}
           onChange={(e) => setInlineText(e.target.value)}
           placeholder={`+ Add to ${col.label}...`}
           aria-label={`Add task to ${col.label}`}
-          className="neu-inset min-h-[38px] flex-1 rounded-[12px] px-3 text-[13px] text-ink outline-none focus:ring-2 focus:ring-accent"
+          className="neu-inset min-h-[38px] w-full min-w-0 flex-1 rounded-[12px] px-3 text-[13px] text-ink outline-none focus:ring-2 focus:ring-accent"
         />
         {inlineText.trim() && (
           <button
@@ -436,14 +436,14 @@ export function ProjectsScreen() {
               onChange={(e) => setNewTaskTitle(e.target.value)}
               placeholder={`Add task to ${currentProject?.name ?? 'project'}...`}
               aria-label="New task title"
-              className="neu-inset min-h-[44px] flex-1 rounded-[12px] px-3.5 py-2 text-base font-medium text-ink outline-none focus:ring-2 focus:ring-accent"
+              className="neu-inset min-h-[44px] w-full min-w-0 flex-1 rounded-[12px] px-3.5 py-2 text-base font-medium text-ink outline-none focus:ring-2 focus:ring-accent"
             />
             <button
               type="submit"
-              className="coquette-btn inline-flex min-h-[44px] items-center gap-1.5 rounded-[12px] px-5 py-2 text-[14px] font-bold"
+              className="coquette-btn inline-flex min-h-[44px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[12px] px-4 py-2 text-[14px] font-bold sm:px-5"
             >
-              <PlusIcon className="h-4 w-4" weight="bold" />
-              Add Task
+              <PlusIcon className="h-4 w-4 shrink-0" weight="bold" />
+              <span>Add Task</span>
             </button>
           </form>
 
@@ -454,7 +454,7 @@ export function ProjectsScreen() {
             onDragCancel={handleDragCancel}
             onDragEnd={handleDragEnd}
           >
-            <div className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-3">
+            <div className="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-3">
               {COLUMNS.map((col, colIdx) => {
                 const items = projectTasks.filter((t) => t.status === col.key);
                 return (

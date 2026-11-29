@@ -113,7 +113,9 @@ export function HabitTile({
             <p className={`truncate text-[15px] font-bold ${completed ? 'text-win' : 'text-ink'}`}>
               {habit.name}
             </p>
-            <p className="truncate text-[11px] font-semibold text-subink">{subtitle}</p>
+            <p className="line-clamp-2 text-[11px] font-semibold leading-snug text-subink">
+              {subtitle}
+            </p>
           </div>
         </button>
 

@@ -178,7 +178,7 @@ export function ArenaScreen() {
               role="tab"
               aria-selected={active}
               onClick={() => setTab(item.id)}
-              className="pressable relative flex min-h-[42px] items-center justify-center rounded-[12px] px-2 text-[14px] font-bold transition-colors"
+              className="pressable relative flex min-h-[42px] items-center justify-center rounded-[12px] px-1.5 text-[12px] font-bold transition-colors sm:px-2 sm:text-[14px]"
             >
               {active && (
                 <motion.span
@@ -187,7 +187,7 @@ export function ArenaScreen() {
                   className="neu-card absolute inset-0 rounded-[12px]"
                 />
               )}
-              <span className={`relative z-10 ${active ? 'text-ink' : 'text-subink'}`}>
+              <span className={`relative z-10 whitespace-nowrap ${active ? 'text-ink' : 'text-subink'}`}>
                 {item.label}
               </span>
             </button>

@@ -917,10 +917,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const openRivalChat = useCallback(() => {
     setRivalChatOpen(true);
     setLatestRivalPopup(null);
-    setArena((prev) => ({
-      ...prev,
-      trash_talk_log: prev.trash_talk_log.map((m) => ({ ...m, read: true })),
-    }));
+    setArena((prev) => {
+      const hasUnread = prev.trash_talk_log.some((m) => m.read !== true);
+      if (!hasUnread) return prev;
+      return {
+        ...prev,
+        trash_talk_log: prev.trash_talk_log.map((m) => ({ ...m, read: true })),
+        updated_at: new Date().toISOString(),
+      };
+    });
   }, []);
 
   const closeRivalChat = useCallback(() => {

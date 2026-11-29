@@ -144,13 +144,14 @@ export function TaskDetailModal({ task, onClose, onUpdate, onDelete }: TaskDetai
             {/* Status & Priority & Due Date */}
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               <div>
-                <span className="mb-1.5 flex items-center gap-1 text-[12px] font-bold text-subink">
+                <label htmlFor="task-status-select" className="mb-1.5 flex h-[18px] items-center gap-1 text-[12px] font-bold text-subink">
                   Status
-                </span>
+                </label>
                 <select
+                  id="task-status-select"
                   value={status}
                   onChange={(e) => setStatus(e.target.value as KanbanStatus)}
-                  className="neu-inset min-h-[42px] w-full rounded-[12px] px-3 text-[13px] font-semibold text-ink outline-none"
+                  className="neu-inset box-border h-[42px] w-full rounded-[12px] px-3 text-[13px] font-semibold leading-none text-ink outline-none focus:ring-2 focus:ring-accent"
                 >
                   {STATUSES.map((s) => (
                     <option key={s.id} value={s.id}>
@@ -161,17 +162,17 @@ export function TaskDetailModal({ task, onClose, onUpdate, onDelete }: TaskDetai
               </div>
 
               <div>
-                <span className="mb-1.5 flex items-center gap-1 text-[12px] font-bold text-subink">
+                <span className="mb-1.5 flex h-[18px] items-center gap-1 text-[12px] font-bold text-subink">
                   <Flag className="h-3.5 w-3.5" />
                   Priority
                 </span>
-                <div className="flex gap-1">
+                <div className="flex h-[42px] items-center gap-1">
                   {PRIORITIES.map((p) => (
                     <button
                       key={p.id}
                       type="button"
                       onClick={() => setPriority(p.id)}
-                      className={`flex-1 rounded-[10px] py-2 text-[12px] font-bold transition-all ${
+                      className={`h-full flex-1 rounded-[10px] text-[12px] font-bold transition-all ${
                         priority === p.id
                           ? `${p.badgeClass} ring-2 ring-current`
                           : 'neu-inset text-subink'
@@ -184,7 +185,7 @@ export function TaskDetailModal({ task, onClose, onUpdate, onDelete }: TaskDetai
               </div>
 
               <div>
-                <label htmlFor="task-due-input" className="mb-1.5 flex items-center gap-1 text-[12px] font-bold text-subink">
+                <label htmlFor="task-due-input" className="mb-1.5 flex h-[18px] items-center gap-1 text-[12px] font-bold text-subink">
                   <Calendar className="h-3.5 w-3.5" />
                   Due Date
                 </label>
@@ -193,7 +194,7 @@ export function TaskDetailModal({ task, onClose, onUpdate, onDelete }: TaskDetai
                   type="date"
                   value={dueDate}
                   onChange={(e) => setDueDate(e.target.value)}
-                  className="neu-inset min-h-[42px] w-full rounded-[12px] px-3 text-[13px] font-semibold text-ink outline-none"
+                  className="neu-inset box-border h-[42px] w-full rounded-[12px] px-3 text-[13px] font-semibold leading-none text-ink outline-none focus:ring-2 focus:ring-accent"
                 />
               </div>
             </div>
