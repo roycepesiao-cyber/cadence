@@ -138,7 +138,7 @@ export function TodayView() {
           <p className="text-[13px] font-semibold text-subink">
             {formatReadableDate(todayLog.log_date)}
           </p>
-          <h1 className="mt-0.5 font-serif text-[30px] font-bold italic leading-tight tracking-[-0.015em] text-ink sm:text-[34px]">
+          <h1 className="mt-0.5 font-serif text-[30px] font-bold leading-tight tracking-[-0.015em] text-ink sm:text-[34px]">
             {profile.bad_day_mode ? `Rest Gently, ${displayName}` : getGreeting(displayName)}
           </h1>
         </div>
@@ -554,20 +554,26 @@ export function TodayView() {
                 </div>
               ) : (
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                  {visibleHabits.map((habit) => (
-                    <HabitTile
-                      key={habit.id}
-                      habit={habit}
-                      progress={getHabitProgressOnDate(habit, todayLog)}
-                      weeklyDoneCount={getHabitWeeklyCompletions(habit, allLogs, todayLog.log_date)}
-                      xpAmount={habitXpAmount}
-                      onIncrement={handleIncrementHabit}
-                      onEdit={(h) => {
-                        setEditingHabit(h);
-                        setHabitModalOpen(true);
-                      }}
-                    />
-                  ))}
+                  {visibleHabits.map((habit) => {
+                    const isScheduledToday = isHabitScheduledForDate(habit, todayLog.log_date);
+                    const isEnded = Boolean(habit.endDate && todayLog.log_date > habit.endDate);
+                    return (
+                      <HabitTile
+                        key={habit.id}
+                        habit={habit}
+                        progress={getHabitProgressOnDate(habit, todayLog)}
+                        weeklyDoneCount={getHabitWeeklyCompletions(habit, allLogs, todayLog.log_date)}
+                        xpAmount={habitXpAmount}
+                        isScheduledToday={isScheduledToday}
+                        isEnded={isEnded}
+                        onIncrement={handleIncrementHabit}
+                        onEdit={(h) => {
+                          setEditingHabit(h);
+                          setHabitModalOpen(true);
+                        }}
+                      />
+                    );
+                  })}
                 </div>
               )}
             </section>

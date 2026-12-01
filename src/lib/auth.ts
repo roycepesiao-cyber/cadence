@@ -3,6 +3,14 @@ import { AuthUser } from '../types/cadence';
 
 const LOCAL_ACCOUNTS_KEY = 'cadence_local_accounts_v1';
 const LOCAL_SESSION_KEY = 'cadence_local_session_v1';
+const GUEST_SESSION_KEY = 'cadence_guest_session_v1';
+
+const GUEST_USER: AuthUser = {
+  id: 'guest',
+  email: '',
+  name: 'Guest',
+  mode: 'guest',
+};
 
 interface LocalAccountRecord {
   id: string;
@@ -88,15 +96,41 @@ function toAuthUserFromSupabase(user: {
   };
 }
 
+export function continueAsGuestSession(): AuthUser {
+  try {
+    localStorage.setItem(GUEST_SESSION_KEY, '1');
+  } catch {
+    // ignore storage errors
+  }
+  return GUEST_USER;
+}
+
 export async function getCurrentSession(): Promise<AuthUser | null> {
   const client = getEnvSupabaseClient();
   if (client) {
     const { data } = await client.auth.getUser();
-    if (!data.user) return null;
-    return toAuthUserFromSupabase(data.user);
+    if (data.user) {
+      try {
+        localStorage.removeItem(GUEST_SESSION_KEY);
+      } catch {
+        // ignore storage errors
+      }
+      return toAuthUserFromSupabase(data.user);
+    }
+    try {
+      if (localStorage.getItem(GUEST_SESSION_KEY) === '1') {
+        return GUEST_USER;
+      }
+    } catch {
+      // ignore storage errors
+    }
+    return null;
   }
 
   try {
+    if (localStorage.getItem(GUEST_SESSION_KEY) === '1') {
+      return GUEST_USER;
+    }
     const activeId = localStorage.getItem(LOCAL_SESSION_KEY);
     if (!activeId) return null;
     const accounts = loadLocalAccounts();
@@ -131,6 +165,11 @@ export async function signInAccount(
     if (error || !data.user) {
       return { user: null, error: error?.message ?? 'Invalid login credentials.' };
     }
+    try {
+      localStorage.removeItem(GUEST_SESSION_KEY);
+    } catch {
+      // ignore storage errors
+    }
     return { user: toAuthUserFromSupabase(data.user), error: null };
   }
 
@@ -144,6 +183,11 @@ export async function signInAccount(
     return { user: null, error: 'Incorrect password.' };
   }
 
+  try {
+    localStorage.removeItem(GUEST_SESSION_KEY);
+  } catch {
+    // ignore storage errors
+  }
   localStorage.setItem(LOCAL_SESSION_KEY, account.id);
   return {
     user: { id: account.id, email: account.email, name: account.name, mode: 'local' },
@@ -198,6 +242,11 @@ export async function signUpAccount(
   };
 
   saveLocalAccounts([...accounts, newAccount]);
+  try {
+    localStorage.removeItem(GUEST_SESSION_KEY);
+  } catch {
+    // ignore storage errors
+  }
   localStorage.setItem(LOCAL_SESSION_KEY, newAccount.id);
 
   return {
@@ -213,6 +262,7 @@ export async function signOutAccount(): Promise<void> {
   }
   try {
     localStorage.removeItem(LOCAL_SESSION_KEY);
+    localStorage.removeItem(GUEST_SESSION_KEY);
   } catch {
     // ignore storage errors
   }

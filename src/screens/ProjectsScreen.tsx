@@ -341,7 +341,7 @@ export function ProjectsScreen() {
     <div className="mx-auto max-w-[1060px]">
       <header className="flex flex-col gap-4 px-0.5 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="font-serif text-[31px] font-bold italic leading-tight tracking-[-0.015em] text-ink sm:text-[35px]">
+          <h1 className="font-serif text-[31px] font-bold leading-tight tracking-[-0.015em] text-ink sm:text-[35px]">
             Projects
           </h1>
           <p className="mt-1 text-[14px] font-semibold text-subink">
@@ -355,7 +355,7 @@ export function ProjectsScreen() {
             setEditingProject(null);
             setProjectModalOpen(true);
           }}
-          className="larpr-cta inline-flex min-h-[42px] items-center gap-1.5 self-start rounded-full px-4 py-2 text-[13px] font-bold sm:self-auto"
+          className="larpr-cta inline-flex min-h-[42px] shrink-0 items-center gap-1.5 self-start whitespace-nowrap rounded-full px-4 py-2 text-[13px] font-bold sm:self-auto"
         >
           <Plus className="h-4 w-4" />
           <span>New Project</span>
@@ -367,7 +367,7 @@ export function ProjectsScreen() {
           <div className="neu-inset mx-auto flex h-14 w-14 items-center justify-center rounded-[18px] text-accent">
             <FolderKanban className="h-7 w-7" />
           </div>
-          <h2 className="mt-4 font-serif text-[24px] font-bold italic text-ink">
+          <h2 className="mt-4 font-serif text-[24px] font-bold text-ink">
             No projects yet
           </h2>
           <p className="mx-auto mt-1.5 max-w-md text-[14px] font-medium text-subink">

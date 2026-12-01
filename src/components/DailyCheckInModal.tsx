@@ -106,7 +106,7 @@ export function DailyCheckInModal({
                 </span>
                 <h2
                   id="checkin-modal-title"
-                  className="mt-2 font-serif text-[26px] font-semibold italic leading-tight text-ink"
+                  className="mt-2 font-serif text-[26px] font-semibold leading-tight text-ink"
                 >
                   {isReview ? 'Ready to lock in today?' : 'Set Your Top 3 Priorities'}
                 </h2>

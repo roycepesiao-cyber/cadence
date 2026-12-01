@@ -67,7 +67,7 @@ export function ProjectModal({
             className="liquid-glass-modal relative z-10 w-full max-w-md rounded-[26px] p-6"
           >
             <div className="flex items-center justify-between">
-              <h2 id="project-modal-title" className="font-serif text-[24px] font-semibold italic text-ink">
+              <h2 id="project-modal-title" className="font-serif text-[24px] font-semibold text-ink">
                 {project ? 'Edit Project' : 'New Project'}
               </h2>
               <button

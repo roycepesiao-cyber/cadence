@@ -6,9 +6,10 @@ import { CadenceLogo } from './CadenceLogo';
 interface AuthScreenProps {
   onSignIn: (email: string, password: string) => Promise<string | null>;
   onSignUp: (name: string, email: string, password: string) => Promise<{ error: string | null; notice?: string }>;
+  onContinueAsGuest: () => void;
 }
 
-export function AuthScreen({ onSignIn, onSignUp }: AuthScreenProps) {
+export function AuthScreen({ onSignIn, onSignUp, onContinueAsGuest }: AuthScreenProps) {
   const [mode, setMode] = useState<'signin' | 'signup'>('signin');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -47,7 +48,7 @@ export function AuthScreen({ onSignIn, onSignUp }: AuthScreenProps) {
       >
         <div className="flex flex-col items-center text-center">
           <CadenceLogo className="h-14 w-14 shadow-md" />
-          <h1 className="mt-4 font-serif text-[32px] font-bold italic leading-tight text-ink">
+          <h1 className="mt-4 font-serif text-[32px] font-bold leading-tight text-ink">
             Cadence
           </h1>
           <p className="mt-1 flex items-center gap-1.5 text-[13px] font-semibold text-subink">
@@ -161,6 +162,23 @@ export function AuthScreen({ onSignIn, onSignUp }: AuthScreenProps) {
               : 'Create Account'}
           </button>
         </form>
+
+        <div className="mt-5 flex items-center gap-3">
+          <span className="h-px flex-1 bg-separator" />
+          <span className="text-[11px] font-bold uppercase tracking-wider text-subink">or</span>
+          <span className="h-px flex-1 bg-separator" />
+        </div>
+
+        <button
+          type="button"
+          onClick={onContinueAsGuest}
+          className="neu-btn mt-4 min-h-[46px] w-full rounded-[16px] text-[14px] font-bold text-ink"
+        >
+          Continue as Guest
+        </button>
+        <p className="mt-2 text-center text-[11px] font-medium text-subink">
+          Test Cadence locally without an account. Data is saved in this browser.
+        </p>
       </motion.div>
     </div>
   );

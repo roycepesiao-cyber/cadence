@@ -7,7 +7,7 @@ import {
   RankDef,
   UserProfile,
 } from '../types/cadence';
-import { isHabitCompletedOnDate, isHabitScheduledForDate } from './habitEngine';
+import { isHabitActiveOnDate, isHabitCompletedOnDate, isHabitScheduledForDate } from './habitEngine';
 import { daysBetweenDateKeys, getMondayWeekKey, getTodayKey } from './storage';
 
 export function isBoostActive(profile: UserProfile, now = Date.now()): boolean {
@@ -178,6 +178,26 @@ export function getHabitConsistencyStats(
   return habits.map((habit) => {
     let scheduledDays = 0;
     let completedDays = 0;
+
+    if (habit.frequencyType === 'weekly_target') {
+      let activeDays = 0;
+      for (let offset = lookbackDays - 1; offset >= 0; offset--) {
+        const d = new Date(today.getFullYear(), today.getMonth(), today.getDate() - offset);
+        const key = getTodayKey(d);
+        if (!isHabitActiveOnDate(habit, key)) continue;
+        activeDays += 1;
+        if (isHabitCompletedOnDate(habit, logs[key])) {
+          completedDays += 1;
+        }
+      }
+      const expectedCompletions =
+        activeDays === 0 ? 0 : Math.max(1, Math.round((activeDays / 7) * habit.weeklyTarget));
+      const pct =
+        expectedCompletions === 0
+          ? 0
+          : Math.min(100, Math.round((completedDays / expectedCompletions) * 100));
+      return { habit, pct, completedDays, scheduledDays: expectedCompletions };
+    }
 
     for (let offset = lookbackDays - 1; offset >= 0; offset--) {
       const d = new Date(today.getFullYear(), today.getMonth(), today.getDate() - offset);

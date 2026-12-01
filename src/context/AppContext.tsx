@@ -2,6 +2,7 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useR
 import { toast } from 'sonner';
 import { POINTS, SHOP_ITEMS } from '../data/constants';
 import {
+  continueAsGuestSession,
   getCurrentSession,
   getEnvSupabaseClient,
   signInAccount,
@@ -27,7 +28,9 @@ import {
   isCheckInDismissedToday,
   loadArenaState,
   loadDailyLogs,
+  loadDeletedHabitIds,
   loadDeletedKanbanIds,
+  loadDeletedProjectIds,
   loadHabits,
   loadKanbanTasks,
   loadProfile,
@@ -35,7 +38,9 @@ import {
   resolveDisplayName,
   saveArenaState,
   saveDailyLogs,
+  saveDeletedHabitIds,
   saveDeletedKanbanIds,
+  saveDeletedProjectIds,
   saveHabits,
   saveKanbanTasks,
   saveProfile,
@@ -65,6 +70,7 @@ interface AppContextValue {
   authLoading: boolean;
   signIn: (email: string, password: string) => Promise<string | null>;
   signUp: (name: string, email: string, password: string) => Promise<{ error: string | null; notice?: string }>;
+  continueAsGuest: () => void;
   signOut: () => Promise<void>;
   screen: ScreenId;
   setScreen: (screen: ScreenId) => void;
@@ -123,7 +129,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [profile, setProfile] = useState<UserProfile>(() => createDefaultProfile());
   const [allLogs, setAllLogs] = useState<Record<string, DailyLog>>({});
   const [habits, setHabits] = useState<HabitDef[]>([]);
+  const [deletedHabitIds, setDeletedHabitIds] = useState<string[]>([]);
   const [projects, setProjects] = useState<Project[]>([]);
+  const [deletedProjectIds, setDeletedProjectIds] = useState<string[]>([]);
   const [kanban, setKanban] = useState<KanbanTask[]>([]);
   const [deletedKanbanIds, setDeletedKanbanIds] = useState<string[]>([]);
   const [arena, setArena] = useState<ArenaState>(() => createDefaultArena());
@@ -145,7 +153,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     profile,
     allLogs,
     habits,
+    deletedHabitIds,
     projects,
+    deletedProjectIds,
     kanban,
     deletedKanbanIds,
     arena,
@@ -154,7 +164,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     profile,
     allLogs,
     habits,
+    deletedHabitIds,
     projects,
+    deletedProjectIds,
     kanban,
     deletedKanbanIds,
     arena,
@@ -204,7 +216,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     const loadedProfile = loadProfile(uid);
     const loadedLogs = loadDailyLogs(uid);
     const loadedHabits = loadHabits(uid);
+    const loadedDeletedHabits = loadDeletedHabitIds(uid);
     const loadedProjects = loadProjects(uid);
+    const loadedDeletedProjects = loadDeletedProjectIds(uid);
     const loadedKanban = loadKanbanTasks(uid);
     const loadedDeleted = loadDeletedKanbanIds(uid);
     const loadedArena = loadArenaState(uid);
@@ -215,7 +229,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setProfile(reset.profile);
     setAllLogs(reset.logs);
     setHabits(loadedHabits);
+    setDeletedHabitIds(loadedDeletedHabits);
     setProjects(loadedProjects);
+    setDeletedProjectIds(loadedDeletedProjects);
     setKanban(loadedKanban);
     setDeletedKanbanIds(loadedDeleted);
     setArena(reset.arena);
@@ -257,8 +273,18 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (!hydratedUserId || hydratedUserId !== authUser?.id) return;
+    saveDeletedHabitIds(hydratedUserId, deletedHabitIds);
+  }, [authUser?.id, deletedHabitIds, hydratedUserId]);
+
+  useEffect(() => {
+    if (!hydratedUserId || hydratedUserId !== authUser?.id) return;
     saveProjects(hydratedUserId, projects);
   }, [authUser?.id, hydratedUserId, projects]);
+
+  useEffect(() => {
+    if (!hydratedUserId || hydratedUserId !== authUser?.id) return;
+    saveDeletedProjectIds(hydratedUserId, deletedProjectIds);
+  }, [authUser?.id, deletedProjectIds, hydratedUserId]);
 
   useEffect(() => {
     if (!hydratedUserId || hydratedUserId !== authUser?.id) return;
@@ -293,7 +319,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         profile: snapshot.profile,
         dailyLogs: snapshot.allLogs,
         habits: snapshot.habits,
+        deletedHabitIds: snapshot.deletedHabitIds,
         projects: snapshot.projects,
+        deletedProjectIds: snapshot.deletedProjectIds,
         kanban: snapshot.kanban,
         deletedKanbanIds: snapshot.deletedKanbanIds,
         arena: snapshot.arena,
@@ -307,7 +335,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       setProfile(merged.profile);
       setAllLogs(merged.dailyLogs);
       setHabits(merged.habits);
+      setDeletedHabitIds(merged.deletedHabitIds);
       setProjects(merged.projects);
+      setDeletedProjectIds(merged.deletedProjectIds);
       setKanban(merged.kanban);
       setDeletedKanbanIds(merged.deletedKanbanIds);
       setArena(merged.arena);
@@ -349,7 +379,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     allLogs,
     arena,
     authUser,
+    deletedHabitIds,
     deletedKanbanIds,
+    deletedProjectIds,
     habits,
     hydratedUserId,
     kanban,
@@ -419,6 +451,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     },
     []
   );
+
+  const continueAsGuest = useCallback(() => {
+    setAuthUser(continueAsGuestSession());
+  }, []);
 
   const signOut = useCallback(async () => {
     await signOutAccount();
@@ -552,16 +588,48 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const updateHabit = useCallback(
     (id: string, data: Omit<HabitDef, 'id' | 'created_at' | 'updated_at'>) => {
+      const prevHabit = habits.find((h) => h.id === id);
+      if (!prevHabit) return;
+
       const nowIso = new Date().toISOString();
-      setHabits((prev) =>
-        prev.map((h) => (h.id === id ? { ...h, ...data, updated_at: nowIso } : h))
-      );
+      const updatedHabit: HabitDef = { ...prevHabit, ...data, updated_at: nowIso };
+      const nextHabits = habits.map((h) => (h.id === id ? updatedHabit : h));
+      setHabits(nextHabits);
+
+      const currentVal = getHabitProgressOnDate(prevHabit, todayLog);
+      const wasDone = currentVal >= getHabitTarget(prevHabit);
+      const nextTarget = getHabitTarget(updatedHabit);
+      const nextVal =
+        updatedHabit.goalType === 'check' ? (currentVal >= nextTarget ? 1 : 0) : currentVal;
+      const isNowDone = nextVal >= nextTarget;
+
+      let nextLogs = allLogs;
+      if (nextVal !== currentVal) {
+        const updatedLog: DailyLog = {
+          ...todayLog,
+          habit_progress: {
+            ...(todayLog.habit_progress ?? {}),
+            [id]: nextVal,
+          },
+          updated_at: nowIso,
+        };
+        nextLogs = { ...allLogs, [todayKey]: updatedLog };
+        setAllLogs(nextLogs);
+      }
+
+      if (!wasDone && isNowDone && isHabitScheduledForDate(updatedHabit, todayKey)) {
+        commitReward(POINTS.HABIT_XP, POINTS.HABIT_COINS, nextLogs, kanban, nextHabits);
+      } else if (wasDone && !isNowDone) {
+        commitReward(-POINTS.HABIT_XP, -POINTS.HABIT_COINS, nextLogs, kanban, nextHabits);
+      }
+
       toast.success(`Updated "${data.name}"`);
     },
-    []
+    [allLogs, commitReward, habits, kanban, todayKey, todayLog]
   );
 
   const deleteHabit = useCallback((id: string) => {
+    setDeletedHabitIds((prev) => Array.from(new Set([...prev, id])));
     setHabits((prev) => prev.filter((h) => h.id !== id));
     toast.success('Habit deleted.');
   }, []);
@@ -693,6 +761,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       if (removedIds.length > 0) {
         setDeletedKanbanIds((prev) => Array.from(new Set([...prev, ...removedIds])));
       }
+      setDeletedProjectIds((prev) => Array.from(new Set([...prev, id])));
       setKanban((prev) => prev.filter((t) => t.project_key !== id));
       setProjects((prev) => prev.filter((p) => p.id !== id));
       toast.success('Project deleted.');
@@ -958,6 +1027,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         authLoading,
         signIn,
         signUp,
+        continueAsGuest,
         signOut,
         screen,
         setScreen,

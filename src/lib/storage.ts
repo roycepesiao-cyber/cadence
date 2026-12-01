@@ -190,6 +190,22 @@ export function saveDeletedKanbanIds(userId: string, ids: string[]): void {
   safeWrite(userKey(userId, 'deleted_kanban'), Array.from(new Set(ids)));
 }
 
+export function loadDeletedProjectIds(userId: string): string[] {
+  return safeRead<string[]>(userKey(userId, 'deleted_projects'), []);
+}
+
+export function saveDeletedProjectIds(userId: string, ids: string[]): void {
+  safeWrite(userKey(userId, 'deleted_projects'), Array.from(new Set(ids)));
+}
+
+export function loadDeletedHabitIds(userId: string): string[] {
+  return safeRead<string[]>(userKey(userId, 'deleted_habits'), []);
+}
+
+export function saveDeletedHabitIds(userId: string, ids: string[]): void {
+  safeWrite(userKey(userId, 'deleted_habits'), Array.from(new Set(ids)));
+}
+
 export function isCheckInDismissedToday(userId: string, dateKey = getTodayKey()): boolean {
   try {
     return localStorage.getItem(userKey(userId, 'checkin_dismissed')) === dateKey;

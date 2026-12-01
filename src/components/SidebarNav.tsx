@@ -28,7 +28,7 @@ const NAV_ITEMS: { id: ScreenId; label: string; icon: typeof CheckSquareIcon; sh
 ];
 
 export function SidebarNav({ onOpenSettings, onSelectScreen }: SidebarNavProps) {
-  const { screen, profile, unreadRivalCount, totalChatCount, openRivalChat } = useApp();
+  const { screen, profile, unreadRivalCount, openRivalChat } = useApp();
   const boostOn = isBoostActive(profile);
 
   return (
@@ -38,7 +38,7 @@ export function SidebarNav({ onOpenSettings, onSelectScreen }: SidebarNavProps) 
     >
       <div className="flex items-center gap-2.5 px-4 pb-4 pt-5">
         <CadenceLogo className="h-8 w-8 shrink-0 shadow-sm" />
-        <span className="font-serif text-[21px] font-bold italic tracking-[-0.015em] text-ink">
+        <span className="font-serif text-[21px] font-bold tracking-[-0.015em] text-ink">
           Cadence
         </span>
       </div>
@@ -83,15 +83,9 @@ export function SidebarNav({ onOpenSettings, onSelectScreen }: SidebarNavProps) 
               <MessageSquare className="h-[17px] w-[17px] text-accent" />
               <span>Chats</span>
             </span>
-            {totalChatCount > 0 && (
-              <span
-                className={`inline-flex h-5 min-w-[20px] items-center justify-center rounded-full px-1.5 text-[10px] font-bold tabular-nums ${
-                  unreadRivalCount > 0
-                    ? 'bg-accentfill text-white'
-                    : 'neu-inset text-subink'
-                }`}
-              >
-                {totalChatCount}
+            {unreadRivalCount > 0 && (
+              <span className="inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-accentfill px-1.5 text-[10px] font-bold tabular-nums text-white">
+                {unreadRivalCount}
               </span>
             )}
           </button>

@@ -140,11 +140,6 @@ export function RivalChatDrawer({
                       <h2 id="chats-drawer-title" className="text-[16px] font-bold text-ink">
                         Chats
                       </h2>
-                      {messages.length > 0 && (
-                        <span className="neu-inset rounded-full px-2 py-0.5 text-[11px] font-bold tabular-nums text-subink">
-                          {messages.length}
-                        </span>
-                      )}
                     </div>
                     <p className="text-[12px] text-subink">
                       {topBot

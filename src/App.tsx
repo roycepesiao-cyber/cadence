@@ -43,6 +43,7 @@ function CadenceShell() {
     authLoading,
     signIn,
     signUp,
+    continueAsGuest,
     screen,
     setScreen,
     profile,
@@ -138,7 +139,7 @@ function CadenceShell() {
   }
 
   if (!authUser) {
-    return <AuthScreen onSignIn={signIn} onSignUp={signUp} />;
+    return <AuthScreen onSignIn={signIn} onSignUp={signUp} onContinueAsGuest={continueAsGuest} />;
   }
 
   const muteNotice = getMuteNotice(profile);

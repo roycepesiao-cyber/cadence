@@ -55,7 +55,7 @@ export interface AuthUser {
   id: string;
   email: string;
   name: string;
-  mode: 'supabase' | 'local';
+  mode: 'supabase' | 'local' | 'guest';
 }
 
 export interface Subtask {

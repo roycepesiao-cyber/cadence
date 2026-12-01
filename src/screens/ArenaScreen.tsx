@@ -57,7 +57,6 @@ export function ArenaScreen() {
     toggleVoucherUsed,
     openRivalChat,
     unreadRivalCount,
-    totalChatCount,
   } = useApp();
 
   const [tab, setTab] = useState<ArenaTab>('leaderboard');
@@ -86,7 +85,7 @@ export function ArenaScreen() {
   return (
     <div className="mx-auto max-w-2xl">
       <header className="flex items-center justify-between gap-3 px-0.5">
-        <h1 className="font-serif text-[31px] font-bold italic leading-tight tracking-[-0.015em] text-ink sm:text-[35px]">
+        <h1 className="font-serif text-[31px] font-bold leading-tight tracking-[-0.015em] text-ink sm:text-[35px]">
           Arena
         </h1>
 
@@ -97,15 +96,9 @@ export function ArenaScreen() {
         >
           <MessageSquare className="h-4 w-4 text-accent" />
           <span>Chats</span>
-          {totalChatCount > 0 && (
-            <span
-              className={`inline-flex h-5 min-w-[20px] items-center justify-center rounded-full px-1.5 text-[10px] font-bold tabular-nums ${
-                unreadRivalCount > 0
-                  ? 'bg-accentfill text-white'
-                  : 'neu-inset text-subink'
-              }`}
-            >
-              {totalChatCount}
+          {unreadRivalCount > 0 && (
+            <span className="inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-accentfill px-1.5 text-[10px] font-bold tabular-nums text-white">
+              {unreadRivalCount}
             </span>
           )}
         </button>

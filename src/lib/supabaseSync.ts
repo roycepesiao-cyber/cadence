@@ -12,7 +12,9 @@ export interface CloudSnapshot {
   profile: UserProfile;
   dailyLogs: Record<string, DailyLog>;
   habits: HabitDef[];
+  deletedHabitIds: string[];
   projects: Project[];
+  deletedProjectIds: string[];
   kanban: KanbanTask[];
   deletedKanbanIds: string[];
   arena: ArenaState;
@@ -118,16 +120,30 @@ export async function syncWithSupabase(
       if (error) return { merged: local, error: error.message };
     }
 
-    // 3. Habits (gracefully skip if table does not exist remotely yet)
-    let mergedHabits = [...local.habits];
+    // 3. Habits (explicit deletes first so deleted habits never resurrect)
+    const deletedHabitSet = new Set(local.deletedHabitIds);
+    let remainingHabitTombstones = [...local.deletedHabitIds];
+    if (local.deletedHabitIds.length > 0) {
+      const { error: delHabErr } = await client
+        .from('habits')
+        .delete()
+        .eq('user_id', userId)
+        .in('id', local.deletedHabitIds);
+      if (!delHabErr) {
+        remainingHabitTombstones = [];
+      }
+    }
+
+    let mergedHabits = local.habits.filter((h) => !deletedHabitSet.has(h.id));
     const { data: remoteHabits, error: hErr } = await client
       .from('habits')
       .select('*')
       .eq('user_id', userId);
     if (!hErr && remoteHabits) {
       const habitMap = new Map<string, HabitDef>();
-      for (const h of local.habits) habitMap.set(h.id, h);
+      for (const h of mergedHabits) habitMap.set(h.id, h);
       for (const row of remoteHabits) {
+        if (deletedHabitSet.has(row.id)) continue;
         const existing = habitMap.get(row.id);
         if (!existing || isNewer(row.updated_at, existing.updated_at)) {
           habitMap.set(row.id, {
@@ -177,16 +193,30 @@ export async function syncWithSupabase(
       }
     }
 
-    // 4. Projects
-    let mergedProjects = [...local.projects];
+    // 4. Projects (explicit deletes first so deleted projects never resurrect)
+    const deletedProjectSet = new Set(local.deletedProjectIds);
+    let remainingProjectTombstones = [...local.deletedProjectIds];
+    if (local.deletedProjectIds.length > 0) {
+      const { error: delProjErr } = await client
+        .from('projects')
+        .delete()
+        .eq('user_id', userId)
+        .in('id', local.deletedProjectIds);
+      if (!delProjErr) {
+        remainingProjectTombstones = [];
+      }
+    }
+
+    let mergedProjects = local.projects.filter((p) => !deletedProjectSet.has(p.id));
     const { data: remoteProjects, error: prErr } = await client
       .from('projects')
       .select('*')
       .eq('user_id', userId);
     if (!prErr && remoteProjects) {
       const projectMap = new Map<string, Project>();
-      for (const p of local.projects) projectMap.set(p.id, p);
+      for (const p of mergedProjects) projectMap.set(p.id, p);
       for (const row of remoteProjects) {
+        if (deletedProjectSet.has(row.id)) continue;
         const existing = projectMap.get(row.id);
         if (!existing || isNewer(row.updated_at, existing.updated_at)) {
           projectMap.set(row.id, {
@@ -320,7 +350,9 @@ export async function syncWithSupabase(
         profile: mergedProfile,
         dailyLogs: mergedLogs,
         habits: mergedHabits,
+        deletedHabitIds: remainingHabitTombstones,
         projects: mergedProjects,
+        deletedProjectIds: remainingProjectTombstones,
         kanban: mergedKanban,
         deletedKanbanIds: remainingTombstones,
         arena: mergedArena,

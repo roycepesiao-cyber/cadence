@@ -54,7 +54,7 @@ export function RankUpModal({ event, onClose }: RankUpModalProps) {
             </p>
             <h2
               id="rankup-title"
-              className="mt-1 font-serif text-[32px] font-bold italic leading-tight text-ink"
+              className="mt-1 font-serif text-[32px] font-bold leading-tight text-ink"
             >
               {event.to.name} Tier
             </h2>

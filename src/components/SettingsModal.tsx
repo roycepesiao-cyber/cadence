@@ -125,7 +125,11 @@ export function SettingsModal({
                   </span>
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-[15px] font-bold text-ink">{displayName}</p>
-                    <p className="truncate text-[12px] font-medium text-subink">{authUser.email}</p>
+                    <p className="truncate text-[12px] font-medium text-subink">
+                      {authUser.mode === 'guest'
+                        ? 'Guest Mode · Saved locally on this device'
+                        : authUser.email}
+                    </p>
                   </div>
                 </div>
                 <button
@@ -139,7 +143,7 @@ export function SettingsModal({
                   className="larpr-cta-outline mt-3.5 inline-flex min-h-[40px] items-center gap-2 rounded-full px-4 text-[13px] font-bold text-danger"
                 >
                   <SignOutIcon className="h-4 w-4" />
-                  <span>Sign Out</span>
+                  <span>{authUser.mode === 'guest' ? 'Sign In / Exit Guest' : 'Sign Out'}</span>
                 </button>
               </section>
             )}
@@ -182,7 +186,9 @@ export function SettingsModal({
                   </button>
                 </div>
                 <p className="mt-1 text-[11px] text-subink">
-                  Leave blank to use your signed-in account name ({displayName}).
+                  {authUser?.mode === 'guest'
+                    ? 'Leave blank to use Guest.'
+                    : `Leave blank to use your signed-in account name (${displayName}).`}
                 </p>
               </div>
 

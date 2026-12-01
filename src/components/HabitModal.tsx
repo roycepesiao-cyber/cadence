@@ -3,7 +3,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { TrashIcon } from '@phosphor-icons/react';
 import { X } from 'lucide-react';
 import { HABIT_COLORS, HABIT_ICONS } from '../data/constants';
-import { computeEndDateFromDuration } from '../lib/habitEngine';
+import { addDaysToKey, computeEndDateFromDuration } from '../lib/habitEngine';
 import { getTodayKey } from '../lib/storage';
 import {
   HabitDef,
@@ -47,10 +47,10 @@ export function HabitModal({ open, habit, onClose, onSave, onDelete }: HabitModa
   const [color, setColor] = useState(HABIT_COLORS[0].hex);
   const [frequencyType, setFrequencyType] = useState<HabitFrequencyType>('days_of_week');
   const [daysOfWeek, setDaysOfWeek] = useState<number[]>([0, 1, 2, 3, 4, 5, 6]);
-  const [intervalDays, setIntervalDays] = useState(2);
-  const [weeklyTarget, setWeeklyTarget] = useState(3);
+  const [intervalDaysStr, setIntervalDaysStr] = useState('2');
+  const [weeklyTargetStr, setWeeklyTargetStr] = useState('3');
   const [goalType, setGoalType] = useState<HabitGoalType>('check');
-  const [targetValue, setTargetValue] = useState(8);
+  const [targetValueStr, setTargetValueStr] = useState('8');
   const [unit, setUnit] = useState('glasses');
   const [durationType, setDurationType] = useState<HabitDurationType>('forever');
   const [endDate, setEndDate] = useState('');
@@ -61,28 +61,59 @@ export function HabitModal({ open, habit, onClose, onSave, onDelete }: HabitModa
       setIcon(habit?.icon ?? 'sparkles');
       setColor(habit?.color ?? HABIT_COLORS[0].hex);
       setFrequencyType(habit?.frequencyType ?? 'days_of_week');
-      setDaysOfWeek(habit?.daysOfWeek ?? [0, 1, 2, 3, 4, 5, 6]);
-      setIntervalDays(habit?.intervalDays ?? 2);
-      setWeeklyTarget(habit?.weeklyTarget ?? 3);
+      setDaysOfWeek(habit?.daysOfWeek?.length ? habit.daysOfWeek : [0, 1, 2, 3, 4, 5, 6]);
+      setIntervalDaysStr(String(habit?.intervalDays ?? 2));
+      setWeeklyTargetStr(String(habit?.weeklyTarget ?? 3));
       setGoalType(habit?.goalType ?? 'check');
-      setTargetValue(habit?.targetValue ?? 8);
+      setTargetValueStr(String(habit?.targetValue ?? 8));
       setUnit(habit?.unit ?? 'glasses');
       setDurationType(habit?.durationType ?? 'forever');
       setEndDate(habit?.endDate ?? '');
     }
   }, [open, habit]);
 
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [open, onClose]);
+
   const toggleDay = (dow: number) => {
-    setDaysOfWeek((prev) =>
-      prev.includes(dow) ? prev.filter((d) => d !== dow) : [...prev, dow]
-    );
+    setDaysOfWeek((prev) => {
+      if (prev.includes(dow)) {
+        if (prev.length === 1) return prev;
+        return prev.filter((d) => d !== dow);
+      }
+      return [...prev, dow];
+    });
+  };
+
+  const handleSelectDuration = (nextDuration: HabitDurationType) => {
+    setDurationType(nextDuration);
+    if (nextDuration === 'custom' && !endDate) {
+      setEndDate(addDaysToKey(habit?.startDate ?? getTodayKey(), 14));
+    }
   };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim()) return;
     const startDate = habit?.startDate ?? getTodayKey();
-    const resolvedEndDate = computeEndDateFromDuration(startDate, durationType, endDate || null);
+    const fallbackCustomEnd = addDaysToKey(startDate, 14);
+    const resolvedEndDate = computeEndDateFromDuration(
+      startDate,
+      durationType,
+      durationType === 'custom' ? endDate || fallbackCustomEnd : null
+    );
+    const parsedInterval = Math.max(1, Math.min(90, Number(intervalDaysStr) || 1));
+    const parsedWeekly = Math.min(7, Math.max(1, Number(weeklyTargetStr) || 1));
+    const parsedTarget = Math.max(1, Math.min(9999, Number(targetValueStr) || 1));
 
     onSave({
       name: name.trim(),
@@ -90,10 +121,10 @@ export function HabitModal({ open, habit, onClose, onSave, onDelete }: HabitModa
       color,
       frequencyType,
       daysOfWeek: daysOfWeek.length > 0 ? daysOfWeek : [0, 1, 2, 3, 4, 5, 6],
-      intervalDays: Math.max(1, intervalDays),
-      weeklyTarget: Math.min(7, Math.max(1, weeklyTarget)),
+      intervalDays: parsedInterval,
+      weeklyTarget: parsedWeekly,
       goalType,
-      targetValue: goalType === 'number' ? Math.max(1, targetValue) : 1,
+      targetValue: goalType === 'number' ? parsedTarget : 1,
       unit: goalType === 'number' ? unit.trim() || 'times' : '',
       durationType,
       endDate: resolvedEndDate,
@@ -128,7 +159,7 @@ export function HabitModal({ open, habit, onClose, onSave, onDelete }: HabitModa
             className="liquid-glass-modal relative z-10 flex max-h-[90vh] w-full max-w-lg flex-col overflow-hidden rounded-[28px]"
           >
             <div className="flex items-center justify-between border-b border-separator px-6 py-4">
-              <h2 id="habit-modal-title" className="font-serif text-[22px] font-bold italic text-ink">
+              <h2 id="habit-modal-title" className="font-serif text-[22px] font-bold text-ink">
                 {habit ? 'Edit Habit' : 'New Habit'}
               </h2>
               <button
@@ -258,8 +289,14 @@ export function HabitModal({ open, habit, onClose, onSave, onDelete }: HabitModa
                       type="number"
                       min={1}
                       max={90}
-                      value={intervalDays}
-                      onChange={(e) => setIntervalDays(Number(e.target.value) || 1)}
+                      value={intervalDaysStr}
+                      onChange={(e) => setIntervalDaysStr(e.target.value)}
+                      onBlur={() =>
+                        setIntervalDaysStr((prev) =>
+                          String(Math.max(1, Math.min(90, Number(prev) || 1)))
+                        )
+                      }
+                      aria-label="Interval days"
                       className="neu-inset h-10 w-20 rounded-[10px] px-3 text-center font-bold tabular-nums outline-none"
                     />
                     <span>days</span>
@@ -272,8 +309,14 @@ export function HabitModal({ open, habit, onClose, onSave, onDelete }: HabitModa
                       type="number"
                       min={1}
                       max={7}
-                      value={weeklyTarget}
-                      onChange={(e) => setWeeklyTarget(Math.min(7, Math.max(1, Number(e.target.value) || 1)))}
+                      value={weeklyTargetStr}
+                      onChange={(e) => setWeeklyTargetStr(e.target.value)}
+                      onBlur={() =>
+                        setWeeklyTargetStr((prev) =>
+                          String(Math.min(7, Math.max(1, Number(prev) || 1)))
+                        )
+                      }
+                      aria-label="Weekly target days"
                       className="neu-inset h-10 w-20 rounded-[10px] px-3 text-center font-bold tabular-nums outline-none"
                     />
                     <span>days per week</span>
@@ -314,8 +357,13 @@ export function HabitModal({ open, habit, onClose, onSave, onDelete }: HabitModa
                       type="number"
                       min={1}
                       max={9999}
-                      value={targetValue}
-                      onChange={(e) => setTargetValue(Math.max(1, Number(e.target.value) || 1))}
+                      value={targetValueStr}
+                      onChange={(e) => setTargetValueStr(e.target.value)}
+                      onBlur={() =>
+                        setTargetValueStr((prev) =>
+                          String(Math.max(1, Math.min(9999, Number(prev) || 1)))
+                        )
+                      }
                       aria-label="Daily target amount"
                       className="neu-inset h-10 w-24 rounded-[10px] px-3 text-center text-[14px] font-bold tabular-nums text-ink outline-none"
                     />
@@ -341,7 +389,7 @@ export function HabitModal({ open, habit, onClose, onSave, onDelete }: HabitModa
                     <button
                       key={d.id}
                       type="button"
-                      onClick={() => setDurationType(d.id)}
+                      onClick={() => handleSelectDuration(d.id)}
                       className={`rounded-full px-3 py-1.5 text-[12px] font-bold transition-all ${
                         durationType === d.id
                           ? 'coquette-btn'
@@ -355,8 +403,9 @@ export function HabitModal({ open, habit, onClose, onSave, onDelete }: HabitModa
                 {durationType === 'custom' && (
                   <input
                     type="date"
+                    required
                     value={endDate}
-                    min={getTodayKey()}
+                    min={habit?.startDate ?? getTodayKey()}
                     onChange={(e) => setEndDate(e.target.value)}
                     aria-label="Custom end date"
                     className="neu-inset min-h-[40px] w-full rounded-[10px] px-3 text-[13px] font-semibold text-ink outline-none"

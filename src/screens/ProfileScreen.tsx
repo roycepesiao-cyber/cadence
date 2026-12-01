@@ -224,7 +224,7 @@ export function ProfileScreen({ onOpenSettings }: ProfileScreenProps) {
                     Streak
                   </p>
                   <p className="mt-0.5 text-[14px] font-bold text-ink">
-                    <NumberFlow value={profile.streak_count} suffix=" days" />
+                    <NumberFlow value={profile.streak_count} suffix={profile.streak_count === 1 ? ' day' : ' days'} />
                   </p>
                 </div>
               </div>
@@ -257,11 +257,11 @@ export function ProfileScreen({ onOpenSettings }: ProfileScreenProps) {
             {initials}
           </div>
           <div className="min-w-0 flex-1">
-            <h1 className="truncate font-serif text-[26px] font-bold italic leading-tight text-ink">
+            <h1 className="truncate font-serif text-[26px] font-bold leading-tight text-ink">
               {displayName}
             </h1>
             <p className="truncate text-[13px] font-medium text-subink">
-              {authUser?.email || 'Local Workspace'} · {next ? `${next.minXp - profile.total_xp} XP to ${next.name}` : 'Max Rank'} ({progressPct}%)
+              {authUser?.mode === 'guest' ? 'Guest Mode (Local)' : authUser?.email || 'Local Workspace'} · {next ? `${next.minXp - profile.total_xp} XP to ${next.name}` : 'Max Rank'} ({progressPct}%)
             </p>
           </div>
         </div>

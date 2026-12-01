@@ -10,6 +10,8 @@ interface HabitTileProps {
   progress: number;
   weeklyDoneCount: number;
   xpAmount: number;
+  isScheduledToday?: boolean;
+  isEnded?: boolean;
   onIncrement: (habitId: string, delta: number, becameComplete: boolean) => void;
   onEdit: (habit: HabitDef) => void;
 }
@@ -19,6 +21,8 @@ export function HabitTile({
   progress,
   weeklyDoneCount,
   xpAmount,
+  isScheduledToday = true,
+  isEnded = false,
   onIncrement,
   onEdit,
 }: HabitTileProps) {
@@ -28,6 +32,7 @@ export function HabitTile({
   const completed = progress >= target;
   const pct = Math.min(100, Math.round((progress / target) * 100));
   const filledSegments = Math.round((pct / 100) * 10);
+  const canLogToday = isScheduledToday && !isEnded;
 
   const triggerCelebration = () => {
     setShowXpFloat(true);
@@ -35,12 +40,14 @@ export function HabitTile({
   };
 
   const handleCheckToggle = () => {
-    const nextDelta = completed ? -1 : 1;
+    if (!canLogToday) return;
+    const nextDelta = completed ? -progress : 1;
     if (!completed) triggerCelebration();
     onIncrement(habit.id, nextDelta, !completed);
   };
 
   const handleStep = (delta: number) => {
+    if (!canLogToday) return;
     const next = Math.max(0, progress + delta);
     const becameComplete = !completed && next >= target;
     if (becameComplete) triggerCelebration();
@@ -55,14 +62,15 @@ export function HabitTile({
   return (
     <div
       className={`neu-card rounded-[18px] p-3.5 transition-colors ${
-        completed ? 'border-win/45 bg-win/[0.06]' : ''
+        completed ? 'border-win/45 bg-win/[0.06]' : !canLogToday ? 'opacity-75' : ''
       }`}
     >
       <div className="flex items-start justify-between gap-2.5">
         <button
           type="button"
+          disabled={!canLogToday}
           onClick={habit.goalType === 'check' ? handleCheckToggle : () => handleStep(1)}
-          className="flex min-w-0 flex-1 items-center gap-3 text-left"
+          className="flex min-w-0 flex-1 items-center gap-3 text-left disabled:cursor-default"
         >
           <span
             className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] transition-transform active:scale-95"
@@ -112,6 +120,14 @@ export function HabitTile({
               >
                 +{xpAmount} XP
               </motion.span>
+            ) : isEnded ? (
+              <span className="inline-flex rounded-full bg-muted px-2 py-0.5 text-[11px] font-bold text-subink">
+                Ended
+              </span>
+            ) : !isScheduledToday ? (
+              <span className="inline-flex rounded-full bg-muted px-2 py-0.5 text-[11px] font-bold text-subink">
+                Off day
+              </span>
             ) : (
               <span
                 className={`inline-flex rounded-full px-2 py-0.5 text-[11px] font-bold tabular-nums ${
@@ -160,7 +176,7 @@ export function HabitTile({
             </span>
             <button
               type="button"
-              disabled={progress <= 0}
+              disabled={!canLogToday || progress <= 0}
               onClick={() => handleStep(-1)}
               aria-label={`Decrease ${habit.name}`}
               className="neu-btn flex h-7 w-7 items-center justify-center rounded-[8px] text-subink disabled:opacity-35"
@@ -169,9 +185,10 @@ export function HabitTile({
             </button>
             <button
               type="button"
+              disabled={!canLogToday}
               onClick={() => handleStep(1)}
               aria-label={`Add 1 to ${habit.name}`}
-              className="flex h-7 items-center gap-0.5 rounded-[8px] px-2 text-[11px] font-bold text-white transition-transform active:scale-95"
+              className="flex h-7 items-center gap-0.5 rounded-[8px] px-2 text-[11px] font-bold text-white transition-transform active:scale-95 disabled:opacity-35"
               style={{ backgroundColor: habit.color }}
             >
               <Plus className="h-3 w-3" />

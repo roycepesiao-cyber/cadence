@@ -10,14 +10,14 @@ interface HeaderBarProps {
 }
 
 export function HeaderBar({ onOpenSettings }: HeaderBarProps) {
-  const { profile, unreadRivalCount, totalChatCount, openRivalChat } = useApp();
+  const { profile, unreadRivalCount, openRivalChat } = useApp();
 
   return (
     <header className="sticky top-0 z-20 border-b border-separator bg-surface/95 pt-[env(safe-area-inset-top)] backdrop-blur-md md:hidden">
       <div className="mx-auto flex h-14 max-w-2xl items-center justify-between px-4">
         <div className="flex min-w-0 items-center gap-2">
           <CadenceLogo className="h-7 w-7 shrink-0" />
-          <span className="truncate font-serif text-[20px] font-bold italic tracking-[-0.015em] text-ink">
+          <span className="truncate font-serif text-[20px] font-bold tracking-[-0.015em] text-ink">
             Cadence
           </span>
         </div>
@@ -46,15 +46,9 @@ export function HeaderBar({ onOpenSettings }: HeaderBarProps) {
             className="pressable relative flex h-9 w-9 items-center justify-center rounded-full text-ink hover:bg-muted/60"
           >
             <MessageSquare className="h-4 w-4" />
-            {totalChatCount > 0 && (
-              <span
-                className={`absolute right-0.5 top-0.5 inline-flex h-4 min-w-[16px] items-center justify-center rounded-full px-1 text-[9px] font-bold tabular-nums ${
-                  unreadRivalCount > 0
-                    ? 'bg-accentfill text-white'
-                    : 'bg-muted text-ink'
-                }`}
-              >
-                {totalChatCount}
+            {unreadRivalCount > 0 && (
+              <span className="absolute right-0.5 top-0.5 inline-flex h-4 min-w-[16px] items-center justify-center rounded-full bg-accentfill px-1 text-[9px] font-bold tabular-nums text-white">
+                {unreadRivalCount}
               </span>
             )}
           </button>
