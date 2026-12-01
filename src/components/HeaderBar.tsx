@@ -1,8 +1,9 @@
 import { FlameIcon, GearIcon } from '@phosphor-icons/react';
 import NumberFlow from '@number-flow/react';
-import { MessageSquare } from 'lucide-react';
+import { MessageSquare, Timer } from 'lucide-react';
 import { CadenceLogo } from './CadenceLogo';
 import { PearlIcon } from './CoquetteMotifs';
+import { formatTimerClock } from './FocusTimerBar';
 import { useApp } from '../context/AppContext';
 
 interface HeaderBarProps {
@@ -10,7 +11,7 @@ interface HeaderBarProps {
 }
 
 export function HeaderBar({ onOpenSettings }: HeaderBarProps) {
-  const { profile, unreadRivalCount, openRivalChat } = useApp();
+  const { profile, unreadRivalCount, openRivalChat, focusTimer, screen, setScreen } = useApp();
 
   return (
     <header className="sticky top-0 z-20 border-b border-separator bg-surface/95 pt-[env(safe-area-inset-top)] backdrop-blur-md md:hidden">
@@ -23,6 +24,18 @@ export function HeaderBar({ onOpenSettings }: HeaderBarProps) {
         </div>
 
         <div className="flex items-center gap-1.5">
+          {focusTimer.running && screen !== 'today' && (
+            <button
+              type="button"
+              onClick={() => setScreen('today')}
+              aria-label="Return to active focus timer"
+              className="coquette-btn inline-flex min-h-[32px] items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold tabular-nums"
+            >
+              <Timer className="h-3 w-3" />
+              <span>{formatTimerClock(focusTimer.remainingSec)}</span>
+            </button>
+          )}
+
           <div
             aria-label={`${profile.streak_count} day streak`}
             className="inline-flex min-h-[32px] items-center gap-1 rounded-full border border-separator bg-muted/60 px-2.5 py-1 text-[12px] font-bold tabular-nums text-ink"

@@ -1,11 +1,12 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { CheckIcon, SignOutIcon } from '@phosphor-icons/react';
-import { User } from 'lucide-react';
+import { Download, Upload, User } from 'lucide-react';
 import { toast } from 'sonner';
 import { Drawer } from 'vaul';
 import { THEME_LABELS } from '../data/constants';
 import { useApp } from '../context/AppContext';
-import { ThemeId } from '../types/cadence';
+import { getTodayKey } from '../lib/storage';
+import { SyncStatus, ThemeId } from '../types/cadence';
 
 export type AppearanceMode = 'system' | 'light' | 'dark';
 
@@ -29,6 +30,15 @@ const APPEARANCE_OPTIONS: { id: AppearanceMode; label: string }[] = [
   { id: 'dark', label: 'Dark' },
 ];
 
+const SYNC_BADGES: Record<SyncStatus, { label: string; tone: string }> = {
+  idle: { label: 'Ready', tone: 'bg-muted text-subink' },
+  syncing: { label: 'Syncing...', tone: 'bg-accent/15 text-accent' },
+  synced: { label: 'Synced', tone: 'bg-win/15 text-win' },
+  offline: { label: 'Offline', tone: 'bg-amber-500/15 text-amber-700 dark:text-amber-300' },
+  error: { label: 'Sync Error', tone: 'bg-danger/15 text-danger' },
+  local: { label: 'Local Storage', tone: 'bg-muted text-subink' },
+};
+
 export function SettingsModal({
   open,
   onClose,
@@ -40,12 +50,19 @@ export function SettingsModal({
     profile,
     displayName,
     arena,
+    syncStatus,
+    lastSyncedAt,
     setTheme,
     updateDisplayName,
+    exportWorkspaceJson,
+    importWorkspaceJson,
     signOut,
   } = useApp();
 
   const [nameInput, setNameInput] = useState(profile.display_name ?? '');
+  const [pendingBackupRaw, setPendingBackupRaw] = useState<string | null>(null);
+  const [pendingBackupName, setPendingBackupName] = useState<string>('');
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [isCompact, setIsCompact] = useState(() =>
     typeof window !== 'undefined' ? window.matchMedia('(max-width: 639px)').matches : false
   );
@@ -65,6 +82,44 @@ export function SettingsModal({
   const handleSaveName = () => {
     updateDisplayName(nameInput);
     toast.success('Display name saved');
+  };
+
+  const handleExportBackup = () => {
+    const json = exportWorkspaceJson();
+    const blob = new Blob([json], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `cadence-backup-${getTodayKey()}.json`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+    toast.success('Workspace backup downloaded.');
+  };
+
+  const handleChooseImportFile = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const content = typeof reader.result === 'string' ? reader.result : '';
+      setPendingBackupRaw(content);
+      setPendingBackupName(file.name);
+    };
+    reader.readAsText(file);
+  };
+
+  const handleConfirmImport = () => {
+    if (!pendingBackupRaw) return;
+    const res = importWorkspaceJson(pendingBackupRaw);
+    if (!res.ok) {
+      toast.error(res.error ?? 'Failed to import backup.');
+      return;
+    }
+    setPendingBackupRaw(null);
+    setPendingBackupName('');
   };
 
   return (
@@ -268,6 +323,99 @@ export function SettingsModal({
                   })}
                 </div>
               </div>
+            </section>
+
+            {/* Sync & Backup Card */}
+            <section className="neu-card space-y-3.5 rounded-[20px] p-4">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-[11px] font-extrabold uppercase tracking-[0.09em] text-subink">
+                  Sync &amp; Backup
+                </p>
+                <span
+                  className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${SYNC_BADGES[syncStatus].tone}`}
+                >
+                  {authUser?.mode === 'guest' ? 'Local Guest Mode' : SYNC_BADGES[syncStatus].label}
+                </span>
+              </div>
+
+              {lastSyncedAt && authUser?.mode === 'supabase' && (
+                <p className="text-[11px] text-subink">
+                  Last synced at{' '}
+                  {new Date(lastSyncedAt).toLocaleTimeString([], {
+                    hour: '2-digit',
+                    minute: '2-digit',
+                  })}
+                </p>
+              )}
+
+              <div data-vaul-no-drag className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onPointerDown={(e) => e.stopPropagation()}
+                  onClick={handleExportBackup}
+                  className="neu-btn inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-[12px] px-3 text-[12px] font-bold text-ink"
+                >
+                  <Download className="h-3.5 w-3.5 text-accent" />
+                  <span>Export (.json)</span>
+                </button>
+
+                <button
+                  type="button"
+                  onPointerDown={(e) => e.stopPropagation()}
+                  onClick={() => fileInputRef.current?.click()}
+                  className="neu-btn inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-[12px] px-3 text-[12px] font-bold text-ink"
+                >
+                  <Upload className="h-3.5 w-3.5 text-accent" />
+                  <span>Import (.json)</span>
+                </button>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="application/json,.json"
+                  onChange={handleChooseImportFile}
+                  className="hidden"
+                />
+              </div>
+
+              {pendingBackupRaw !== null && (
+                <div
+                  data-vaul-no-drag
+                  className="rounded-[14px] border border-danger/35 bg-danger/5 p-3 text-[12px]"
+                >
+                  <p className="font-bold text-ink">
+                    Replace current workspace with &ldquo;{pendingBackupName}&rdquo;?
+                  </p>
+                  <p className="mt-1 text-subink">
+                    This overwrites your current tasks, habits, projects, and XP.
+                  </p>
+                  <div className="mt-2.5 flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={handleExportBackup}
+                      className="neu-btn rounded-full px-3 py-1.5 text-[11px] font-bold text-ink"
+                    >
+                      Download Current Backup First
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleConfirmImport}
+                      className="rounded-full bg-danger px-3 py-1.5 text-[11px] font-bold text-white"
+                    >
+                      Confirm Replace
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPendingBackupRaw(null);
+                        setPendingBackupName('');
+                      }}
+                      className="neu-btn rounded-full px-3 py-1.5 text-[11px] font-bold text-subink"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                </div>
+              )}
             </section>
 
             {/* About Card */}

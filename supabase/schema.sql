@@ -17,6 +17,7 @@ create table if not exists public.user_profile (
   mute_rivals_until timestamptz,
   custom_reward_title text not null default 'Slow Coffee + Pastry',
   custom_reward_price integer not null default 90,
+  vouchers_json jsonb not null default '[]'::jsonb,
   updated_at timestamptz not null default now()
 );
 
@@ -95,6 +96,7 @@ create table if not exists public.arena_state (
 
 -- Upgrade statements for existing installations
 alter table public.user_profile add column if not exists display_name text not null default '';
+alter table public.user_profile add column if not exists vouchers_json jsonb not null default '[]'::jsonb;
 alter table public.daily_logs add column if not exists habit_progress_json jsonb not null default '{}'::jsonb;
 alter table public.kanban_tasks drop constraint if exists kanban_tasks_project_key_check;
 alter table public.kanban_tasks add column if not exists description text not null default '';

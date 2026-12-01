@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
 import { MotionConfig, motion } from 'framer-motion';
-import { Toaster } from 'sonner';
+import { Toaster, toast } from 'sonner';
 import { AuthScreen } from './components/AuthScreen';
 import { BottomNav } from './components/BottomNav';
 import { CadenceLogo } from './components/CadenceLogo';
 import { DailyCheckInModal } from './components/DailyCheckInModal';
+import { GuestMigrationModal } from './components/GuestMigrationModal';
 import { HeaderBar } from './components/HeaderBar';
 import { RankUpModal } from './components/RankUpModal';
 import { RivalChatDrawer } from './components/RivalChatDrawer';
@@ -12,11 +13,18 @@ import { AppearanceMode, SettingsModal } from './components/SettingsModal';
 import { SidebarNav } from './components/SidebarNav';
 import { AppProvider, useApp } from './context/AppContext';
 import { getMuteNotice } from './lib/rivalEngine';
-import { ArenaScreen } from './screens/ArenaScreen';
-import { ProfileScreen } from './screens/ProfileScreen';
-import { ProjectsScreen } from './screens/ProjectsScreen';
 import { TodayView } from './screens/TodayView';
 import { ScreenId } from './types/cadence';
+
+const ProjectsScreen = lazy(() =>
+  import('./screens/ProjectsScreen').then((m) => ({ default: m.ProjectsScreen }))
+);
+const ArenaScreen = lazy(() =>
+  import('./screens/ArenaScreen').then((m) => ({ default: m.ArenaScreen }))
+);
+const ProfileScreen = lazy(() =>
+  import('./screens/ProfileScreen').then((m) => ({ default: m.ProfileScreen }))
+);
 
 const APPEARANCE_KEY = 'cadence_appearance_v1';
 
@@ -64,6 +72,9 @@ function CadenceShell() {
     dismissRivalPopup,
     triggerRivalCheck,
     sendRivalReply,
+    guestMigrationData,
+    importGuestData,
+    dismissGuestMigration,
   } = useApp();
 
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -107,6 +118,21 @@ function CadenceShell() {
     skipNextScreenAnimRef.current = false;
     window.scrollTo({ top: 0, behavior: 'auto' });
   }, [screen]);
+
+  useEffect(() => {
+    const onSwUpdate = () => {
+      toast('New version ready', {
+        id: 'sw-update',
+        duration: Infinity,
+        action: {
+          label: 'Refresh',
+          onClick: () => window.location.reload(),
+        },
+      });
+    };
+    window.addEventListener('cadence:sw-update', onSwUpdate);
+    return () => window.removeEventListener('cadence:sw-update', onSwUpdate);
+  }, []);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -163,9 +189,21 @@ function CadenceShell() {
               transition={{ duration: 0.14, ease: [0.23, 1, 0.32, 1] }}
             >
               {screen === 'today' && <TodayView />}
-              {screen === 'projects' && <ProjectsScreen />}
-              {screen === 'arena' && <ArenaScreen />}
-              {screen === 'profile' && <ProfileScreen onOpenSettings={() => setSettingsOpen(true)} />}
+              {screen !== 'today' && (
+                <Suspense
+                  fallback={
+                    <div className="mx-auto max-w-2xl py-16 text-center text-[13px] font-semibold text-subink">
+                      Loading view...
+                    </div>
+                  }
+                >
+                  {screen === 'projects' && <ProjectsScreen />}
+                  {screen === 'arena' && <ArenaScreen />}
+                  {screen === 'profile' && (
+                    <ProfileScreen onOpenSettings={() => setSettingsOpen(true)} />
+                  )}
+                </Suspense>
+              )}
             </motion.div>
           </main>
         </div>
@@ -205,9 +243,15 @@ function CadenceShell() {
         onChangeAppearance={setAppearance}
       />
 
+      <GuestMigrationModal
+        guestData={guestMigrationData}
+        onImport={importGuestData}
+        onDismiss={dismissGuestMigration}
+      />
+
       <Toaster
         theme={appearance}
-        position={isDesktop ? 'bottom-right' : 'bottom-center'}
+        position={isDesktop ? 'top-right' : 'bottom-center'}
         closeButton
         offset={24}
         mobileOffset={{ bottom: 92, left: 16, right: 16 }}

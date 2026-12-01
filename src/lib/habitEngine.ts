@@ -125,3 +125,70 @@ export function formatHabitDurationLabel(habit: HabitDef): string {
   if (habit.durationType === '90d') return '90 days';
   return habit.endDate ? `Until ${habit.endDate}` : 'Custom';
 }
+
+export function getYesterdayKey(referenceDateKey: string): string {
+  return addDaysToKey(referenceDateKey, -1);
+}
+
+export function getHabitStreak(
+  habit: HabitDef,
+  logs: Record<string, DailyLog>,
+  referenceDateKey: string
+): number {
+  let streak = 0;
+
+  for (let offset = 0; offset < 365; offset++) {
+    const key = addDaysToKey(referenceDateKey, -offset);
+    if (key < habit.startDate) break;
+
+    if (habit.frequencyType === 'weekly_target') {
+      if (isHabitCompletedOnDate(habit, logs[key])) {
+        streak += 1;
+      } else if (offset === 0) {
+        continue;
+      } else {
+        break;
+      }
+      continue;
+    }
+
+    if (!isHabitScheduledForDate(habit, key)) continue;
+    if (isHabitCompletedOnDate(habit, logs[key])) {
+      streak += 1;
+    } else if (offset === 0) {
+      continue;
+    } else {
+      break;
+    }
+  }
+
+  return streak;
+}
+
+export interface HabitDayDot {
+  dateKey: string;
+  label: string;
+  scheduled: boolean;
+  done: boolean;
+  isReference: boolean;
+}
+
+export function getHabitLast7Days(
+  habit: HabitDef,
+  logs: Record<string, DailyLog>,
+  referenceDateKey: string
+): HabitDayDot[] {
+  const dots: HabitDayDot[] = [];
+  for (let offset = 6; offset >= 0; offset--) {
+    const key = addDaysToKey(referenceDateKey, -offset);
+    const dow = parseDateKey(key).getDay();
+    dots.push({
+      dateKey: key,
+      label: DAY_NAMES[dow].slice(0, 1),
+      scheduled: isHabitScheduledForDate(habit, key),
+      done: isHabitCompletedOnDate(habit, logs[key]),
+      isReference: offset === 0,
+    });
+  }
+  return dots;
+}

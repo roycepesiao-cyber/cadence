@@ -8,9 +8,10 @@ import {
   UserIcon,
 } from '@phosphor-icons/react';
 import NumberFlow from '@number-flow/react';
-import { MessageSquare } from 'lucide-react';
+import { MessageSquare, Timer } from 'lucide-react';
 import { CadenceLogo } from './CadenceLogo';
 import { PearlIcon } from './CoquetteMotifs';
+import { formatTimerClock } from './FocusTimerBar';
 import { useApp } from '../context/AppContext';
 import { isBoostActive } from '../lib/gameEngine';
 import { ScreenId } from '../types/cadence';
@@ -28,7 +29,7 @@ const NAV_ITEMS: { id: ScreenId; label: string; icon: typeof CheckSquareIcon; sh
 ];
 
 export function SidebarNav({ onOpenSettings, onSelectScreen }: SidebarNavProps) {
-  const { screen, profile, unreadRivalCount, openRivalChat } = useApp();
+  const { screen, profile, unreadRivalCount, openRivalChat, focusTimer } = useApp();
   const boostOn = isBoostActive(profile);
 
   return (
@@ -73,7 +74,21 @@ export function SidebarNav({ onOpenSettings, onSelectScreen }: SidebarNavProps) 
           );
         })}
 
-        <div className="pt-3">
+        <div className="space-y-2 pt-3">
+          {focusTimer.running && screen !== 'today' && (
+            <button
+              type="button"
+              onClick={() => onSelectScreen('today')}
+              className="coquette-btn flex min-h-[40px] w-full items-center justify-between rounded-[12px] px-3 text-[13px] font-bold"
+            >
+              <span className="flex items-center gap-2">
+                <Timer className="h-4 w-4" />
+                <span>Focusing</span>
+              </span>
+              <span className="tabular-nums">{formatTimerClock(focusTimer.remainingSec)}</span>
+            </button>
+          )}
+
           <button
             type="button"
             onClick={openRivalChat}

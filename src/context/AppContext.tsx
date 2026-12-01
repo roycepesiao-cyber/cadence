@@ -10,6 +10,12 @@ import {
   signUpAccount,
 } from '../lib/auth';
 import {
+  buildWorkspaceBackup,
+  mergeGuestIntoAccount,
+  parseWorkspaceBackup,
+} from '../lib/backup';
+import { celebrateSoft } from '../lib/celebrate';
+import {
   applyWeeklyResetAndAutoFreeze,
   computeXpGain,
   evaluateAchievements,
@@ -20,17 +26,20 @@ import {
 import { getHabitProgressOnDate, getHabitTarget, isHabitScheduledForDate } from '../lib/habitEngine';
 import { appendReplyExchange, maybeGenerateTrashTalk, rubberBandBots } from '../lib/rivalEngine';
 import {
+  clearGuestData,
   createDailyLog,
   createDefaultArena,
   createDefaultProfile,
   dismissCheckInToday,
   getTodayKey,
+  hasMeaningfulGuestData,
   isCheckInDismissedToday,
   loadArenaState,
   loadDailyLogs,
   loadDeletedHabitIds,
   loadDeletedKanbanIds,
   loadDeletedProjectIds,
+  loadGuestSnapshot,
   loadHabits,
   loadKanbanTasks,
   loadProfile,
@@ -51,6 +60,7 @@ import {
   ArenaState,
   AuthUser,
   DailyLog,
+  FocusTimerState,
   HabitDef,
   KanbanStatus,
   KanbanTask,
@@ -59,10 +69,12 @@ import {
   RankDef,
   RewardVoucher,
   ScreenId,
+  SyncStatus,
   ThemeId,
   TopTask,
   TrashTalkEntry,
   UserProfile,
+  WorkspaceSnapshot,
 } from '../types/cadence';
 
 interface AppContextValue {
@@ -99,7 +111,19 @@ interface AppContextValue {
   addHabit: (data: Omit<HabitDef, 'id' | 'created_at' | 'updated_at'>) => void;
   updateHabit: (id: string, data: Omit<HabitDef, 'id' | 'created_at' | 'updated_at'>) => void;
   deleteHabit: (id: string) => void;
-  incrementHabit: (habitId: string, delta: number) => void;
+  incrementHabit: (habitId: string, delta: number, dateKey?: string) => void;
+  syncStatus: SyncStatus;
+  lastSyncedAt: string | null;
+  guestMigrationData: WorkspaceSnapshot | null;
+  importGuestData: () => void;
+  dismissGuestMigration: () => void;
+  focusTimer: FocusTimerState;
+  selectFocusPreset: (mins: 15 | 25 | 50) => void;
+  startFocusTimer: () => void;
+  pauseFocusTimer: () => void;
+  resetFocusTimer: () => void;
+  exportWorkspaceJson: () => string;
+  importWorkspaceJson: (raw: string) => { ok: boolean; error?: string };
   toggleBadDayMode: () => void;
   toggleBadDayItem: (itemId: string) => void;
   addProject: (data: { name: string; description: string; color: string }) => string;
@@ -141,6 +165,17 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [rankUpEvent, setRankUpEvent] = useState<{ from: RankDef; to: RankDef } | null>(null);
   const [rivalChatOpen, setRivalChatOpen] = useState(false);
   const [latestRivalPopup, setLatestRivalPopup] = useState<TrashTalkEntry | null>(null);
+  const [todayKey, setTodayKey] = useState<string>(() => getTodayKey());
+  const [syncStatus, setSyncStatus] = useState<SyncStatus>('idle');
+  const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
+  const [guestMigrationData, setGuestMigrationData] = useState<WorkspaceSnapshot | null>(null);
+  const [focusTimer, setFocusTimer] = useState<FocusTimerState>({
+    presetMinutes: 25,
+    durationSec: 25 * 60,
+    remainingSec: 25 * 60,
+    running: false,
+    endsAtMs: null,
+  });
 
   const syncTimerRef = useRef<number | null>(null);
   const skipNextDebouncedSyncRef = useRef<boolean>(false);
@@ -172,7 +207,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     arena,
   };
 
-  const todayKey = getTodayKey();
   const todayLog = allLogs[todayKey] ?? createDailyLog(todayKey);
 
   const displayName = useMemo(
@@ -209,10 +243,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       pendingSyncRef.current = false;
       setHydratedUserId(null);
       setCheckInOpen(false);
+      setGuestMigrationData(null);
+      setSyncStatus('idle');
       return;
     }
 
     const uid = authUser.id;
+    const currentKey = getTodayKey();
+    setTodayKey(currentKey);
     const loadedProfile = loadProfile(uid);
     const loadedLogs = loadDailyLogs(uid);
     const loadedHabits = loadHabits(uid);
@@ -236,6 +274,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setDeletedKanbanIds(loadedDeleted);
     setArena(reset.arena);
     setHydratedUserId(uid);
+    setSyncStatus(authUser.mode === 'supabase' ? (navigator.onLine ? 'idle' : 'offline') : 'local');
 
     saveProfile(uid, reset.profile);
     saveDailyLogs(uid, reset.logs);
@@ -245,9 +284,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       toast('Missed yesterday. Streak Freeze auto-applied.', { id: 'auto-freeze' });
     }
 
-    const today = reset.logs[getTodayKey()];
+    if (authUser.mode !== 'guest' && hasMeaningfulGuestData()) {
+      setGuestMigrationData(loadGuestSnapshot());
+    } else {
+      setGuestMigrationData(null);
+    }
+
+    const today = reset.logs[currentKey];
     const hasTasks = today && today.top_tasks.some((t) => t.title.trim().length > 0);
-    setCheckInOpen(!hasTasks && !isCheckInDismissedToday(uid, getTodayKey()));
+    setCheckInOpen(!hasTasks && !isCheckInDismissedToday(uid, currentKey));
   }, [authUser]);
 
   // Apply theme attribute to document root
@@ -304,6 +349,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   // Silent background Supabase sync when authenticated via Supabase
   const runSilentSync = useCallback(async () => {
     if (!authUser || authUser.mode !== 'supabase') return;
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      setSyncStatus('offline');
+      return;
+    }
     if (isSyncingRef.current) {
       pendingSyncRef.current = true;
       return;
@@ -312,6 +361,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     if (!client) return;
 
     isSyncingRef.current = true;
+    setSyncStatus('syncing');
     const startVersion = stateVersionRef.current;
     const snapshot = latestStateRef.current;
     try {
@@ -326,7 +376,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         deletedKanbanIds: snapshot.deletedKanbanIds,
         arena: snapshot.arena,
       });
-      if (error) return;
+      if (error) {
+        setSyncStatus('error');
+        return;
+      }
       if (stateVersionRef.current !== startVersion) {
         pendingSyncRef.current = true;
         return;
@@ -341,6 +394,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       setKanban(merged.kanban);
       setDeletedKanbanIds(merged.deletedKanbanIds);
       setArena(merged.arena);
+      setSyncStatus('synced');
+      setLastSyncedAt(new Date().toISOString());
     } finally {
       isSyncingRef.current = false;
       if (pendingSyncRef.current) {
@@ -349,6 +404,51 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       }
     }
   }, [authUser]);
+
+  // Retry cloud sync automatically when reconnecting online
+  useEffect(() => {
+    const onOnline = () => {
+      if (authUser?.mode === 'supabase') {
+        void runSilentSync();
+      }
+    };
+    const onOffline = () => {
+      if (authUser?.mode === 'supabase') {
+        setSyncStatus('offline');
+      }
+    };
+    window.addEventListener('online', onOnline);
+    window.addEventListener('offline', onOffline);
+    return () => {
+      window.removeEventListener('online', onOnline);
+      window.removeEventListener('offline', onOffline);
+    };
+  }, [authUser?.mode, runSilentSync]);
+
+  // Midnight rollover check (every 60s and when tab becomes visible)
+  useEffect(() => {
+    if (!authUser || hydratedUserId !== authUser.id) return;
+    const checkRollover = () => {
+      const latestKey = getTodayKey();
+      if (latestKey !== todayKey) {
+        setTodayKey(latestKey);
+        const snap = latestStateRef.current;
+        const reset = applyWeeklyResetAndAutoFreeze(snap.profile, snap.allLogs, snap.arena);
+        setProfile(reset.profile);
+        setAllLogs(reset.logs);
+        setArena(reset.arena);
+      }
+    };
+    const intervalId = window.setInterval(checkRollover, 60000);
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') checkRollover();
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      window.clearInterval(intervalId);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, [authUser, hydratedUserId, todayKey]);
 
   // Run initial cloud sync once per authenticated Supabase session after local hydration
   useEffect(() => {
@@ -635,10 +735,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const incrementHabit = useCallback(
-    (habitId: string, delta: number) => {
+    (habitId: string, delta: number, dateKey?: string) => {
       const habit = habits.find((h) => h.id === habitId);
       if (!habit) return;
-      const currentVal = getHabitProgressOnDate(habit, todayLog);
+      const targetDate = dateKey ?? todayKey;
+      const targetLog = allLogs[targetDate] ?? createDailyLog(targetDate);
+      const currentVal = getHabitProgressOnDate(habit, targetLog);
       const nextVal = Math.max(0, currentVal + delta);
       if (nextVal === currentVal) return;
 
@@ -648,25 +750,33 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       const nowIso = new Date().toISOString();
 
       const updatedLog: DailyLog = {
-        ...todayLog,
+        ...targetLog,
         habit_progress: {
-          ...(todayLog.habit_progress ?? {}),
+          ...(targetLog.habit_progress ?? {}),
           [habitId]: nextVal,
         },
         updated_at: nowIso,
       };
-      const nextLogs = { ...allLogs, [todayKey]: updatedLog };
+      const nextLogs = { ...allLogs, [targetDate]: updatedLog };
       setAllLogs(nextLogs);
+
+      let nextHabits = habits;
+      if (targetDate < habit.startDate && nextVal > 0) {
+        nextHabits = habits.map((h) =>
+          h.id === habitId ? { ...h, startDate: targetDate, updated_at: nowIso } : h
+        );
+        setHabits(nextHabits);
+      }
 
       if (!wasDone && isNowDone) {
         const gained = computeXpGain(POINTS.HABIT_XP, profile);
-        commitReward(POINTS.HABIT_XP, POINTS.HABIT_COINS, nextLogs, kanban, habits);
+        commitReward(POINTS.HABIT_XP, POINTS.HABIT_COINS, nextLogs, kanban, nextHabits);
         toast.success(`+${gained} XP · +${POINTS.HABIT_COINS} Coins`);
       } else if (wasDone && !isNowDone) {
-        commitReward(-POINTS.HABIT_XP, -POINTS.HABIT_COINS, nextLogs, kanban, habits);
+        commitReward(-POINTS.HABIT_XP, -POINTS.HABIT_COINS, nextLogs, kanban, nextHabits);
       }
     },
-    [allLogs, commitReward, habits, kanban, profile, todayKey, todayLog]
+    [allLogs, commitReward, habits, kanban, profile, todayKey]
   );
 
   const toggleBadDayMode = useCallback(() => {
@@ -1020,6 +1130,155 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     [displayName]
   );
 
+  // Focus timer wall-clock ticker
+  useEffect(() => {
+    if (!focusTimer.running || !focusTimer.endsAtMs) return;
+    const tick = () => {
+      const remaining = Math.max(0, Math.ceil((focusTimer.endsAtMs! - Date.now()) / 1000));
+      if (remaining <= 0) {
+        setFocusTimer((prev) => ({
+          ...prev,
+          running: false,
+          endsAtMs: null,
+          remainingSec: prev.durationSec,
+        }));
+        const snap = latestStateRef.current;
+        const gained = computeXpGain(POINTS.FOCUS_SESSION_XP, snap.profile);
+        commitReward(
+          POINTS.FOCUS_SESSION_XP,
+          POINTS.FOCUS_SESSION_COINS,
+          snap.allLogs,
+          snap.kanban,
+          snap.habits
+        );
+        celebrateSoft();
+        toast.success(`Focus session complete! +${gained} XP · +${POINTS.FOCUS_SESSION_COINS} Coins`);
+      } else {
+        setFocusTimer((prev) =>
+          prev.remainingSec === remaining ? prev : { ...prev, remainingSec: remaining }
+        );
+      }
+    };
+    tick();
+    const id = window.setInterval(tick, 500);
+    return () => window.clearInterval(id);
+  }, [commitReward, focusTimer.endsAtMs, focusTimer.running]);
+
+  const selectFocusPreset = useCallback((mins: 15 | 25 | 50) => {
+    const secs = mins * 60;
+    setFocusTimer({
+      presetMinutes: mins,
+      durationSec: secs,
+      remainingSec: secs,
+      running: false,
+      endsAtMs: null,
+    });
+  }, []);
+
+  const startFocusTimer = useCallback(() => {
+    setFocusTimer((prev) => {
+      if (prev.running) return prev;
+      const secs = prev.remainingSec > 0 ? prev.remainingSec : prev.durationSec;
+      return {
+        ...prev,
+        remainingSec: secs,
+        running: true,
+        endsAtMs: Date.now() + secs * 1000,
+      };
+    });
+  }, []);
+
+  const pauseFocusTimer = useCallback(() => {
+    setFocusTimer((prev) => {
+      if (!prev.running) return prev;
+      const remaining = prev.endsAtMs
+        ? Math.max(1, Math.ceil((prev.endsAtMs - Date.now()) / 1000))
+        : prev.remainingSec;
+      return {
+        ...prev,
+        running: false,
+        endsAtMs: null,
+        remainingSec: remaining,
+      };
+    });
+  }, []);
+
+  const resetFocusTimer = useCallback(() => {
+    setFocusTimer((prev) => ({
+      ...prev,
+      running: false,
+      endsAtMs: null,
+      remainingSec: prev.durationSec,
+    }));
+  }, []);
+
+  const importGuestData = useCallback(() => {
+    if (!authUser || !guestMigrationData) return;
+    const snap = latestStateRef.current;
+    const merged = mergeGuestIntoAccount(
+      guestMigrationData,
+      {
+        profile: snap.profile,
+        dailyLogs: snap.allLogs,
+        habits: snap.habits,
+        projects: snap.projects,
+        kanban: snap.kanban,
+        arena: snap.arena,
+      },
+      authUser.id
+    );
+    setProfile(merged.profile);
+    setAllLogs(merged.dailyLogs);
+    setHabits(merged.habits);
+    setProjects(merged.projects);
+    setKanban(merged.kanban);
+    setArena(merged.arena);
+    clearGuestData();
+    setGuestMigrationData(null);
+    toast.success('Guest workspace imported into your account!');
+  }, [authUser, guestMigrationData]);
+
+  const dismissGuestMigration = useCallback(() => {
+    setGuestMigrationData(null);
+  }, []);
+
+  const exportWorkspaceJson = useCallback(() => {
+    const snap = latestStateRef.current;
+    const payload = buildWorkspaceBackup({
+      profile: snap.profile,
+      dailyLogs: snap.allLogs,
+      habits: snap.habits,
+      projects: snap.projects,
+      kanban: snap.kanban,
+      arena: snap.arena,
+    });
+    return JSON.stringify(payload, null, 2);
+  }, []);
+
+  const importWorkspaceJson = useCallback(
+    (raw: string): { ok: boolean; error?: string } => {
+      const res = parseWorkspaceBackup(raw);
+      if (!res.payload) {
+        return { ok: false, error: res.error ?? 'Invalid backup file.' };
+      }
+      const d = res.payload.data;
+      const targetUid = authUser?.id ?? d.profile.user_id ?? 'guest';
+      const nowIso = new Date().toISOString();
+      setProfile({ ...d.profile, user_id: targetUid, updated_at: nowIso });
+      setAllLogs(d.dailyLogs);
+      setHabits(d.habits);
+      setProjects(d.projects);
+      setKanban(d.kanban);
+      setArena({ ...d.arena, updated_at: nowIso });
+      setDeletedHabitIds([]);
+      setDeletedProjectIds([]);
+      setDeletedKanbanIds([]);
+      toast.success('Workspace backup restored.');
+      return { ok: true };
+    },
+    [authUser?.id]
+  );
+
   return (
     <AppContext.Provider
       value={{
@@ -1057,6 +1316,18 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         updateHabit,
         deleteHabit,
         incrementHabit,
+        syncStatus,
+        lastSyncedAt,
+        guestMigrationData,
+        importGuestData,
+        dismissGuestMigration,
+        focusTimer,
+        selectFocusPreset,
+        startFocusTimer,
+        pauseFocusTimer,
+        resetFocusTimer,
+        exportWorkspaceJson,
+        importWorkspaceJson,
         toggleBadDayMode,
         toggleBadDayItem,
         addProject,

@@ -198,3 +198,28 @@ export interface ShopItemDef {
   kind: 'freeze' | 'boost' | 'mute' | 'theme' | 'joy';
   themeId?: ThemeId;
 }
+
+export type SyncStatus = 'idle' | 'syncing' | 'synced' | 'offline' | 'error' | 'local';
+
+export interface FocusTimerState {
+  presetMinutes: 15 | 25 | 50;
+  durationSec: number;
+  remainingSec: number;
+  running: boolean;
+  endsAtMs: number | null;
+}
+
+export interface WorkspaceSnapshot {
+  profile: UserProfile;
+  dailyLogs: Record<string, DailyLog>;
+  habits: HabitDef[];
+  projects: Project[];
+  kanban: KanbanTask[];
+  arena: ArenaState;
+}
+
+export interface WorkspaceBackupPayload {
+  version: 1;
+  exported_at: string;
+  data: WorkspaceSnapshot;
+}

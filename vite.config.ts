@@ -7,5 +7,15 @@ export default defineConfig({
   build: {
     outDir: 'dist',
     sourcemap: false,
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          'vendor-motion': ['framer-motion'],
+          'vendor-supabase': ['@supabase/supabase-js'],
+          'vendor-dnd': ['@dnd-kit/core'],
+          'vendor-icons': ['@phosphor-icons/react', 'lucide-react'],
+        },
+      },
+    },
   },
 });

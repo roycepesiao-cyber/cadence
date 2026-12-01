@@ -11,6 +11,7 @@ import {
   SparkleIcon,
 } from '@phosphor-icons/react';
 import NumberFlow from '@number-flow/react';
+import { FocusTimerBar } from '../components/FocusTimerBar';
 import { HabitModal } from '../components/HabitModal';
 import { HabitTile } from '../components/HabitTile';
 import { POINTS } from '../data/constants';
@@ -22,11 +23,15 @@ import {
   getRankForXp,
 } from '../lib/gameEngine';
 import {
+  getHabitLast7Days,
   getHabitProgressOnDate,
+  getHabitStreak,
   getHabitWeeklyCompletions,
+  getYesterdayKey,
   isHabitCompletedOnDate,
   isHabitScheduledForDate,
 } from '../lib/habitEngine';
+import { createDailyLog } from '../lib/storage';
 import { HabitDef } from '../types/cadence';
 
 function getGreeting(name: string): string {
@@ -72,17 +77,37 @@ export function TodayView() {
   const [habitModalOpen, setHabitModalOpen] = useState(false);
   const [editingHabit, setEditingHabit] = useState<HabitDef | null>(null);
   const [showAllHabits, setShowAllHabits] = useState(false);
+  const [habitViewDay, setHabitViewDay] = useState<'today' | 'yesterday'>('today');
 
   const { current } = getRankForXp(profile.total_xp);
   const activeTasks = todayLog.top_tasks.filter((t) => t.title.trim().length > 0);
   const completedTasks = activeTasks.filter((t) => t.done).length;
 
+  const yesterdayKey = getYesterdayKey(todayLog.log_date);
+  const habitDateKey = habitViewDay === 'today' ? todayLog.log_date : yesterdayKey;
+  const habitViewLog =
+    habitViewDay === 'today' ? todayLog : allLogs[yesterdayKey] ?? createDailyLog(yesterdayKey);
+
   const dueHabits = useMemo(
     () => habits.filter((h) => isHabitScheduledForDate(h, todayLog.log_date)),
     [habits, todayLog.log_date]
   );
-  const visibleHabits = showAllHabits ? habits : dueHabits;
+  const dueForSelectedDay = useMemo(
+    () =>
+      habits.filter((h) => {
+        const evalHabit =
+          habitViewDay === 'yesterday' && h.startDate > yesterdayKey
+            ? { ...h, startDate: yesterdayKey }
+            : h;
+        return isHabitScheduledForDate(evalHabit, habitDateKey);
+      }),
+    [habitDateKey, habitViewDay, habits, yesterdayKey]
+  );
+  const visibleHabits = showAllHabits ? habits : dueForSelectedDay;
   const completedHabits = dueHabits.filter((h) => isHabitCompletedOnDate(h, todayLog)).length;
+  const completedSelectedDayHabits = dueForSelectedDay.filter((h) =>
+    isHabitCompletedOnDate(h, habitViewLog)
+  ).length;
 
   const totalActionItems = activeTasks.length + dueHabits.length;
   const completedActionItems = completedTasks + completedHabits;
@@ -116,6 +141,17 @@ export function TodayView() {
     return { done: all.filter((t) => t.status === 'done').length, total: all.length };
   }, [activeProject, kanban]);
 
+  const dueProjectTasks = useMemo(() => {
+    return kanban
+      .filter((t) => t.status !== 'done' && t.due_date && t.due_date <= todayLog.log_date)
+      .sort((a, b) => (a.due_date ?? '').localeCompare(b.due_date ?? ''));
+  }, [kanban, todayLog.log_date]);
+
+  const overdueTaskCount = dueProjectTasks.filter(
+    (t) => t.due_date && t.due_date < todayLog.log_date
+  ).length;
+  const dueTodayTaskCount = dueProjectTasks.length - overdueTaskCount;
+
   const handleToggleTopTask = (taskId: string, currentlyDone: boolean) => {
     toggleTopTask(taskId);
     if (!currentlyDone && completedTasks + 1 === activeTasks.length && activeTasks.length > 0) {
@@ -124,7 +160,7 @@ export function TodayView() {
   };
 
   const handleIncrementHabit = (habitId: string, delta: number, becameComplete: boolean) => {
-    incrementHabit(habitId, delta);
+    incrementHabit(habitId, delta, habitDateKey);
     if (becameComplete) {
       celebrateHabit();
     }
@@ -269,6 +305,8 @@ export function TodayView() {
                 )}
               </div>
 
+              <FocusTimerBar />
+
               <button
                 type="button"
                 onClick={() => {
@@ -293,26 +331,42 @@ export function TodayView() {
 
             {/* 2. Continue Active Project Card (Larpr Continue Roadmap style) */}
             <section aria-label="Continue project" className="neu-card rounded-[22px] p-4">
-              <div className="flex items-start gap-3">
-                <span className="neu-inset flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] text-accent">
-                  <KanbanIcon className="h-5 w-5" weight="bold" />
-                </span>
-                <div className="min-w-0 flex-1">
-                  <p className="text-[11px] font-extrabold uppercase tracking-[0.09em] text-subink">
-                    Continue Project
-                  </p>
-                  <div className="mt-0.5 flex items-center gap-2">
-                    {activeProject && (
-                      <span
-                        className="h-2.5 w-2.5 shrink-0 rounded-full"
-                        style={{ backgroundColor: activeProject.color }}
-                      />
-                    )}
-                    <h2 className="truncate text-[17px] font-bold text-ink">
-                      {activeProject ? activeProject.name : 'No active project yet'}
-                    </h2>
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex min-w-0 items-start gap-3">
+                  <span className="neu-inset flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] text-accent">
+                    <KanbanIcon className="h-5 w-5" weight="bold" />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-[11px] font-extrabold uppercase tracking-[0.09em] text-subink">
+                      Continue Project
+                    </p>
+                    <div className="mt-0.5 flex items-center gap-2">
+                      {activeProject && (
+                        <span
+                          className="h-2.5 w-2.5 shrink-0 rounded-full"
+                          style={{ backgroundColor: activeProject.color }}
+                        />
+                      )}
+                      <h2 className="truncate text-[17px] font-bold text-ink">
+                        {activeProject ? activeProject.name : 'No active project yet'}
+                      </h2>
+                    </div>
                   </div>
                 </div>
+
+                {dueProjectTasks.length > 0 && (
+                  <span
+                    className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-bold tabular-nums ${
+                      overdueTaskCount > 0
+                        ? 'bg-danger/12 text-danger'
+                        : 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
+                    }`}
+                  >
+                    {overdueTaskCount > 0
+                      ? `${overdueTaskCount} overdue`
+                      : `${dueTodayTaskCount} due today`}
+                  </span>
+                )}
               </div>
 
               <div className="mt-3 rounded-[14px] border border-separator bg-muted/45 px-3.5 py-3">
@@ -333,6 +387,36 @@ export function TodayView() {
                   <p className="text-[13px] font-medium text-subink">
                     Create a board in Projects to track tasks, subtasks, and +50 XP milestones.
                   </p>
+                )}
+
+                {dueProjectTasks.length > 0 && (
+                  <div className="mt-2.5 space-y-1.5 border-t border-separator pt-2">
+                    {dueProjectTasks.slice(0, 2).map((task) => {
+                      const proj = projects.find((p) => p.id === task.project_key);
+                      const isOverdue = Boolean(task.due_date && task.due_date < todayLog.log_date);
+                      return (
+                        <div
+                          key={task.id}
+                          className="flex items-center justify-between gap-2 text-[12px]"
+                        >
+                          <span className="flex min-w-0 items-center gap-1.5 font-semibold text-ink">
+                            <span
+                              className="h-2 w-2 shrink-0 rounded-full"
+                              style={{ backgroundColor: proj?.color ?? '#E0628A' }}
+                            />
+                            <span className="truncate">{task.title}</span>
+                          </span>
+                          <span
+                            className={`shrink-0 font-bold tabular-nums ${
+                              isOverdue ? 'text-danger' : 'text-amber-700 dark:text-amber-300'
+                            }`}
+                          >
+                            {isOverdue ? `Overdue (${task.due_date})` : 'Due today'}
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
                 )}
               </div>
 
@@ -501,18 +585,44 @@ export function TodayView() {
                     Daily habits
                   </h2>
                   <span className="text-[12px] font-semibold tabular-nums text-subink">
-                    {completedHabits}/{dueHabits.length} due
+                    {completedSelectedDayHabits}/{dueForSelectedDay.length} due
                   </span>
                 </div>
 
-                <div className="flex items-center gap-2">
-                  {habits.length > dueHabits.length && (
+                <div className="flex flex-wrap items-center gap-2">
+                  {habits.length > 0 && (
+                    <div
+                      role="group"
+                      aria-label="Habit log date"
+                      className="neu-inset inline-flex rounded-full p-0.5"
+                    >
+                      <button
+                        type="button"
+                        onClick={() => setHabitViewDay('today')}
+                        className={`rounded-full px-2.5 py-1 text-[11px] font-bold transition-colors ${
+                          habitViewDay === 'today' ? 'neu-card text-ink' : 'text-subink'
+                        }`}
+                      >
+                        Today
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setHabitViewDay('yesterday')}
+                        className={`rounded-full px-2.5 py-1 text-[11px] font-bold transition-colors ${
+                          habitViewDay === 'yesterday' ? 'neu-card text-ink' : 'text-subink'
+                        }`}
+                      >
+                        Yesterday
+                      </button>
+                    </div>
+                  )}
+                  {habits.length > dueForSelectedDay.length && (
                     <button
                       type="button"
                       onClick={() => setShowAllHabits((v) => !v)}
                       className="neu-btn rounded-full px-3 py-1 text-[12px] font-bold text-subink hover:text-ink"
                     >
-                      {showAllHabits ? 'Due Today' : `Show All (${habits.length})`}
+                      {showAllHabits ? 'Due' : `Show All (${habits.length})`}
                     </button>
                   )}
                   <button
@@ -549,22 +659,30 @@ export function TodayView() {
               ) : visibleHabits.length === 0 ? (
                 <div className="neu-card rounded-[20px] p-5 text-center">
                   <p className="text-[13px] font-semibold text-subink">
-                    No habits scheduled for today.
+                    {habitViewDay === 'yesterday'
+                      ? 'No habits scheduled for yesterday.'
+                      : 'No habits scheduled for today.'}
                   </p>
                 </div>
               ) : (
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   {visibleHabits.map((habit) => {
-                    const isScheduledToday = isHabitScheduledForDate(habit, todayLog.log_date);
-                    const isEnded = Boolean(habit.endDate && todayLog.log_date > habit.endDate);
+                    const evalHabit =
+                      habitViewDay === 'yesterday' && habit.startDate > yesterdayKey
+                        ? { ...habit, startDate: yesterdayKey }
+                        : habit;
+                    const isScheduledOnDay = isHabitScheduledForDate(evalHabit, habitDateKey);
+                    const isEnded = Boolean(habit.endDate && habitDateKey > habit.endDate);
                     return (
                       <HabitTile
-                        key={habit.id}
+                        key={`${habit.id}_${habitDateKey}`}
                         habit={habit}
-                        progress={getHabitProgressOnDate(habit, todayLog)}
-                        weeklyDoneCount={getHabitWeeklyCompletions(habit, allLogs, todayLog.log_date)}
+                        progress={getHabitProgressOnDate(habit, habitViewLog)}
+                        weeklyDoneCount={getHabitWeeklyCompletions(habit, allLogs, habitDateKey)}
                         xpAmount={habitXpAmount}
-                        isScheduledToday={isScheduledToday}
+                        streak={getHabitStreak(habit, allLogs, todayLog.log_date)}
+                        last7Days={getHabitLast7Days(habit, allLogs, todayLog.log_date)}
+                        isScheduledToday={isScheduledOnDay}
                         isEnded={isEnded}
                         onIncrement={handleIncrementHabit}
                         onEdit={(h) => {

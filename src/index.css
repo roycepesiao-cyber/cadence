@@ -527,9 +527,9 @@ p {
   border-radius: 9999px;
 }
 
-/* Keep Sonner toasts beneath modal/drawer overlays and seat close button cleanly inside */
+/* Keep Sonner toasts visible above drawer/modal overlays and seat close button cleanly inside */
 [data-sonner-toaster] {
-  z-index: 35 !important;
+  z-index: 60 !important;
 }
 
 [data-sonner-toast][data-styled='true'] {

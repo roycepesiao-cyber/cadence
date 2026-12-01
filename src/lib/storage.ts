@@ -10,6 +10,7 @@ import {
   KanbanTask,
   Project,
   UserProfile,
+  WorkspaceSnapshot,
 } from '../types/cadence';
 
 function userKey(userId: string, suffix: string): string {
@@ -254,4 +255,52 @@ export function resolveDisplayName(profile: UserProfile, authUser: AuthUser | nu
     }
   }
   return 'there';
+}
+
+export function loadGuestSnapshot(): WorkspaceSnapshot {
+  return {
+    profile: loadProfile('guest'),
+    dailyLogs: loadDailyLogs('guest'),
+    habits: loadHabits('guest'),
+    projects: loadProjects('guest'),
+    kanban: loadKanbanTasks('guest'),
+    arena: loadArenaState('guest'),
+  };
+}
+
+export function hasMeaningfulGuestData(): boolean {
+  const guest = loadGuestSnapshot();
+  if (guest.habits.length > 0 || guest.projects.length > 0 || guest.kanban.length > 0) {
+    return true;
+  }
+  if (guest.profile.total_xp > 0 || guest.profile.coins > 0 || (guest.profile.vouchers?.length ?? 0) > 0) {
+    return true;
+  }
+  return Object.values(guest.dailyLogs).some(
+    (log) =>
+      log.top_tasks.some((t) => t.title.trim().length > 0) ||
+      Object.values(log.habit_progress ?? {}).some((v) => v > 0)
+  );
+}
+
+export function clearGuestData(): void {
+  const suffixes = [
+    'profile',
+    'daily_logs',
+    'habits',
+    'deleted_habits',
+    'projects',
+    'deleted_projects',
+    'kanban',
+    'deleted_kanban',
+    'arena',
+    'checkin_dismissed',
+  ];
+  try {
+    for (const suffix of suffixes) {
+      localStorage.removeItem(userKey('guest', suffix));
+    }
+  } catch {
+    // ignore storage errors
+  }
 }

@@ -47,30 +47,41 @@ export async function syncWithSupabase(
       mergedProfile = {
         ...mergedProfile,
         ...remoteProfile,
+        vouchers: Array.isArray(remoteProfile.vouchers_json)
+          ? remoteProfile.vouchers_json
+          : mergedProfile.vouchers ?? [],
         user_id: userId,
       };
     } else {
-      const { error: upErr } = await client.from('user_profile').upsert(
-        {
-          user_id: userId,
-          display_name: mergedProfile.display_name ?? '',
-          total_xp: mergedProfile.total_xp,
-          weekly_xp: mergedProfile.weekly_xp,
-          weekly_reset_at: mergedProfile.weekly_reset_at,
-          coins: mergedProfile.coins,
-          streak_count: mergedProfile.streak_count,
-          weekly_freezes_left: mergedProfile.weekly_freezes_left,
-          last_active_date: mergedProfile.last_active_date,
-          bad_day_mode: mergedProfile.bad_day_mode,
-          active_theme: mergedProfile.active_theme,
-          xp_boost_until: mergedProfile.xp_boost_until,
-          mute_rivals_until: mergedProfile.mute_rivals_until,
-          custom_reward_title: mergedProfile.custom_reward_title,
-          custom_reward_price: mergedProfile.custom_reward_price,
-          updated_at: mergedProfile.updated_at,
-        },
-        { onConflict: 'user_id' }
-      );
+      const profilePayload = {
+        user_id: userId,
+        display_name: mergedProfile.display_name ?? '',
+        total_xp: mergedProfile.total_xp,
+        weekly_xp: mergedProfile.weekly_xp,
+        weekly_reset_at: mergedProfile.weekly_reset_at,
+        coins: mergedProfile.coins,
+        streak_count: mergedProfile.streak_count,
+        weekly_freezes_left: mergedProfile.weekly_freezes_left,
+        last_active_date: mergedProfile.last_active_date,
+        bad_day_mode: mergedProfile.bad_day_mode,
+        active_theme: mergedProfile.active_theme,
+        xp_boost_until: mergedProfile.xp_boost_until,
+        mute_rivals_until: mergedProfile.mute_rivals_until,
+        custom_reward_title: mergedProfile.custom_reward_title,
+        custom_reward_price: mergedProfile.custom_reward_price,
+        vouchers_json: mergedProfile.vouchers ?? [],
+        updated_at: mergedProfile.updated_at,
+      };
+      let { error: upErr } = await client
+        .from('user_profile')
+        .upsert(profilePayload, { onConflict: 'user_id' });
+      if (upErr && upErr.message.toLowerCase().includes('vouchers_json')) {
+        const { vouchers_json: _ignored, ...legacyPayload } = profilePayload;
+        const retry = await client
+          .from('user_profile')
+          .upsert(legacyPayload, { onConflict: 'user_id' });
+        upErr = retry.error;
+      }
       if (upErr) return { merged: local, error: upErr.message };
     }
 

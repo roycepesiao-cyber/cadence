@@ -17,6 +17,8 @@ export const POINTS = {
   TOP_TASK_COINS: 25,
   KANBAN_DONE_XP: 50,
   KANBAN_DONE_COINS: 50,
+  FOCUS_SESSION_XP: 20,
+  FOCUS_SESSION_COINS: 20,
 } as const;
 
 export const DEFAULT_HABITS: HabitCheck[] = [];

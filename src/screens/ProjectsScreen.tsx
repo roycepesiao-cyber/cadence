@@ -21,11 +21,13 @@ import {
   PlusIcon,
   TrashIcon,
 } from '@phosphor-icons/react';
-import { Calendar, CheckSquare, FolderKanban, Plus } from 'lucide-react';
+import { Calendar, CheckSquare, FolderKanban, Plus, Search, X } from 'lucide-react';
 import { ProjectModal } from '../components/ProjectModal';
 import { TaskDetailModal } from '../components/TaskDetailModal';
+import { TASK_LABELS } from '../data/constants';
 import { useApp } from '../context/AppContext';
-import { KanbanStatus, KanbanTask, Project } from '../types/cadence';
+import { getTodayKey } from '../lib/storage';
+import { KanbanStatus, KanbanTask, Project, TaskPriority } from '../types/cadence';
 
 const COLUMNS: { key: KanbanStatus; label: string }[] = [
   { key: 'todo', label: 'To Do' },
@@ -56,6 +58,9 @@ function KanbanCard({ task, colIdx, onOpenDetail, onMove, onDelete }: KanbanCard
   const subDone = subtasks.filter((s) => s.done).length;
   const labels = task.labels ?? [];
   const priority = task.priority ?? 'medium';
+  const isOverdue = Boolean(
+    task.due_date && task.status !== 'done' && task.due_date < getTodayKey()
+  );
 
   return (
     <div
@@ -119,9 +124,13 @@ function KanbanCard({ task, colIdx, onOpenDetail, onMove, onDelete }: KanbanCard
               </span>
             )}
             {task.due_date && (
-              <span className="inline-flex items-center gap-1 tabular-nums">
-                <Calendar className="h-3.5 w-3.5 text-accent" />
-                {task.due_date}
+              <span
+                className={`inline-flex items-center gap-1 tabular-nums ${
+                  isOverdue ? 'font-bold text-danger' : ''
+                }`}
+              >
+                <Calendar className={`h-3.5 w-3.5 ${isOverdue ? 'text-danger' : 'text-accent'}`} />
+                {isOverdue ? `Overdue · ${task.due_date}` : task.due_date}
               </span>
             )}
           </div>
@@ -288,6 +297,10 @@ export function ProjectsScreen() {
   const [editingTask, setEditingTask] = useState<KanbanTask | null>(null);
   const [projectModalOpen, setProjectModalOpen] = useState(false);
   const [editingProject, setEditingProject] = useState<Project | null>(null);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [priorityFilter, setPriorityFilter] = useState<'all' | TaskPriority>('all');
+  const [labelFilter, setLabelFilter] = useState<string>('all');
+  const [overdueOnly, setOverdueOnly] = useState(false);
 
   useEffect(() => {
     if (projects.length === 0) {
@@ -305,7 +318,30 @@ export function ProjectsScreen() {
     useSensor(KeyboardSensor)
   );
 
+  const todayKey = getTodayKey();
   const projectTasks = kanban.filter((t) => t.project_key === (currentProject?.id ?? ''));
+  const filteredTasks = projectTasks.filter((t) => {
+    if (searchQuery.trim()) {
+      const q = searchQuery.trim().toLowerCase();
+      const hay = `${t.title} ${t.description ?? ''}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    if (priorityFilter !== 'all' && (t.priority ?? 'medium') !== priorityFilter) {
+      return false;
+    }
+    if (labelFilter !== 'all' && !(t.labels ?? []).includes(labelFilter)) {
+      return false;
+    }
+    if (overdueOnly) {
+      if (!t.due_date || t.status === 'done' || t.due_date >= todayKey) return false;
+    }
+    return true;
+  });
+  const hasActiveFilter =
+    Boolean(searchQuery.trim()) ||
+    priorityFilter !== 'all' ||
+    labelFilter !== 'all' ||
+    overdueOnly;
   const activeDraggedTask = projectTasks.find((t) => t.id === activeTaskId) ?? null;
 
   const handleDragStart = (event: DragStartEvent) => {
@@ -447,6 +483,79 @@ export function ProjectsScreen() {
             </button>
           </form>
 
+          {projectTasks.length > 0 && (
+            <div className="neu-card mt-4 flex flex-wrap items-center gap-2 rounded-[18px] p-2.5">
+              <div className="relative min-w-[160px] flex-1">
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-subink" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Filter tasks..."
+                  aria-label="Filter project tasks"
+                  className="neu-inset min-h-[36px] w-full rounded-[10px] pl-8 pr-3 text-[13px] font-medium text-ink outline-none focus:ring-2 focus:ring-accent"
+                />
+              </div>
+
+              <div className="neu-inset inline-flex rounded-[10px] p-0.5">
+                {(['all', 'high', 'medium', 'low'] as const).map((p) => (
+                  <button
+                    key={p}
+                    type="button"
+                    onClick={() => setPriorityFilter(p)}
+                    className={`rounded-[8px] px-2.5 py-1 text-[11px] font-bold capitalize transition-colors ${
+                      priorityFilter === p ? 'neu-card text-ink' : 'text-subink hover:text-ink'
+                    }`}
+                  >
+                    {p}
+                  </button>
+                ))}
+              </div>
+
+              <select
+                value={labelFilter}
+                onChange={(e) => setLabelFilter(e.target.value)}
+                aria-label="Filter by label"
+                className="neu-inset h-9 rounded-[10px] px-2.5 py-1 text-[12px] font-bold leading-normal text-ink outline-none"
+              >
+                <option value="all">All Labels</option>
+                {TASK_LABELS.map((lbl) => (
+                  <option key={lbl} value={lbl}>
+                    {lbl}
+                  </option>
+                ))}
+              </select>
+
+              <button
+                type="button"
+                onClick={() => setOverdueOnly((v) => !v)}
+                className={`min-h-[36px] rounded-[10px] px-3 text-[12px] font-bold transition-colors ${
+                  overdueOnly
+                    ? 'bg-danger/15 text-danger ring-1 ring-danger/40'
+                    : 'neu-btn text-subink hover:text-ink'
+                }`}
+              >
+                Overdue
+              </button>
+
+              {hasActiveFilter && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearchQuery('');
+                    setPriorityFilter('all');
+                    setLabelFilter('all');
+                    setOverdueOnly(false);
+                  }}
+                  className="neu-btn inline-flex min-h-[36px] items-center gap-1 rounded-[10px] px-2.5 text-[12px] font-bold text-subink hover:text-ink"
+                >
+                  <X className="h-3.5 w-3.5" />
+                  <span>Clear</span>
+                </button>
+              )}
+            </div>
+          )}
+
           <DndContext
             sensors={sensors}
             collisionDetection={closestCorners}
@@ -456,7 +565,7 @@ export function ProjectsScreen() {
           >
             <div className="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-3">
               {COLUMNS.map((col, colIdx) => {
-                const items = projectTasks.filter((t) => t.status === col.key);
+                const items = filteredTasks.filter((t) => t.status === col.key);
                 return (
                   <KanbanColumn
                     key={col.key}
