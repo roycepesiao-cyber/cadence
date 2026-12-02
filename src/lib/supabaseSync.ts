@@ -5,8 +5,10 @@ import {
   HabitDef,
   KanbanTask,
   Project,
+  RewardVoucher,
   UserProfile,
 } from '../types/cadence';
+import { EPOCH_ISO } from './storage';
 
 export interface CloudSnapshot {
   profile: UserProfile;
@@ -26,6 +28,37 @@ function isNewer(remoteIso: string | undefined, localIso: string | undefined): b
   return new Date(remoteIso).getTime() > new Date(localIso).getTime();
 }
 
+function isBlankDefaultProfile(p: UserProfile): boolean {
+  return (
+    p.updated_at === EPOCH_ISO ||
+    (p.total_xp === 0 &&
+      p.weekly_xp === 0 &&
+      p.coins === 0 &&
+      p.streak_count === 0 &&
+      !p.last_active_date &&
+      (p.vouchers?.length ?? 0) === 0)
+  );
+}
+
+function isBlankDefaultArena(a: ArenaState): boolean {
+  return (
+    a.updated_at === EPOCH_ISO ||
+    (a.unlocked_achievements.length === 0 &&
+      a.purchased_themes.length <= 1 &&
+      a.trash_talk_log.length === 0)
+  );
+}
+
+function mergeVouchers(
+  localVouchers: RewardVoucher[] | undefined,
+  remoteVouchers: RewardVoucher[] | undefined
+): RewardVoucher[] {
+  const map = new Map<string, RewardVoucher>();
+  for (const v of remoteVouchers ?? []) map.set(v.id, v);
+  for (const v of localVouchers ?? []) map.set(v.id, v);
+  return Array.from(map.values());
+}
+
 export async function syncWithSupabase(
   client: SupabaseClient,
   userId: string,
@@ -43,16 +76,36 @@ export async function syncWithSupabase(
 
     let mergedProfile = { ...local.profile, user_id: userId };
     const remoteProfile = remoteProfiles?.[0];
-    if (remoteProfile && isNewer(remoteProfile.updated_at, local.profile.updated_at)) {
+    const remoteVouchers: RewardVoucher[] = Array.isArray(remoteProfile?.vouchers_json)
+      ? remoteProfile.vouchers_json
+      : [];
+    const combinedVouchers = mergeVouchers(local.profile.vouchers, remoteVouchers);
+    const remoteHasProgress = Boolean(
+      remoteProfile &&
+        (remoteProfile.total_xp > 0 ||
+          remoteProfile.coins > 0 ||
+          remoteProfile.streak_count > 0 ||
+          Boolean(remoteProfile.last_active_date))
+    );
+    const shouldTakeRemoteProfile = Boolean(
+      remoteProfile &&
+        (isBlankDefaultProfile(local.profile) ||
+          isNewer(remoteProfile.updated_at, local.profile.updated_at) ||
+          (remoteHasProgress && local.profile.total_xp === 0 && local.profile.coins === 0))
+    );
+
+    if (shouldTakeRemoteProfile && remoteProfile) {
       mergedProfile = {
         ...mergedProfile,
         ...remoteProfile,
-        vouchers: Array.isArray(remoteProfile.vouchers_json)
-          ? remoteProfile.vouchers_json
-          : mergedProfile.vouchers ?? [],
+        vouchers: combinedVouchers,
         user_id: userId,
       };
     } else {
+      mergedProfile.vouchers = combinedVouchers;
+      const upsertTimestamp =
+        mergedProfile.updated_at === EPOCH_ISO ? new Date().toISOString() : mergedProfile.updated_at;
+      mergedProfile.updated_at = upsertTimestamp;
       const profilePayload = {
         user_id: userId,
         display_name: mergedProfile.display_name ?? '',
@@ -69,8 +122,8 @@ export async function syncWithSupabase(
         mute_rivals_until: mergedProfile.mute_rivals_until,
         custom_reward_title: mergedProfile.custom_reward_title,
         custom_reward_price: mergedProfile.custom_reward_price,
-        vouchers_json: mergedProfile.vouchers ?? [],
-        updated_at: mergedProfile.updated_at,
+        vouchers_json: combinedVouchers,
+        updated_at: upsertTimestamp,
       };
       let { error: upErr } = await client
         .from('user_profile')
@@ -95,7 +148,7 @@ export async function syncWithSupabase(
     const mergedLogs: Record<string, DailyLog> = { ...local.dailyLogs };
     for (const row of remoteLogs ?? []) {
       const existing = mergedLogs[row.log_date];
-      if (!existing || isNewer(row.updated_at, existing.updated_at)) {
+      if (!existing || existing.updated_at === EPOCH_ISO || isNewer(row.updated_at, existing.updated_at)) {
         mergedLogs[row.log_date] = {
           id: row.id,
           log_date: row.log_date,
@@ -111,19 +164,21 @@ export async function syncWithSupabase(
       }
     }
 
-    const logRowsToUpsert = Object.values(mergedLogs).map((log) => ({
-      id: log.id,
-      user_id: userId,
-      log_date: log.log_date,
-      top_tasks_json: log.top_tasks,
-      habits_json: log.habits,
-      habit_progress_json: log.habit_progress ?? {},
-      paper_prompt_id: log.paper_prompt_id,
-      paper_prompt_done: log.paper_prompt_done,
-      freeze_used: log.freeze_used,
-      bad_day_items_json: log.bad_day_items,
-      updated_at: log.updated_at,
-    }));
+    const logRowsToUpsert = Object.values(mergedLogs)
+      .filter((log) => log.updated_at !== EPOCH_ISO)
+      .map((log) => ({
+        id: log.id,
+        user_id: userId,
+        log_date: log.log_date,
+        top_tasks_json: log.top_tasks,
+        habits_json: log.habits,
+        habit_progress_json: log.habit_progress ?? {},
+        paper_prompt_id: log.paper_prompt_id,
+        paper_prompt_done: log.paper_prompt_done,
+        freeze_used: log.freeze_used,
+        bad_day_items_json: log.bad_day_items,
+        updated_at: log.updated_at,
+      }));
     if (logRowsToUpsert.length > 0) {
       const { error } = await client
         .from('daily_logs')
@@ -327,19 +382,47 @@ export async function syncWithSupabase(
       .limit(1);
     if (aErr) return { merged: local, error: aErr.message };
 
-    let mergedArena = local.arena;
+    let mergedArena = { ...local.arena };
     const remoteArena = remoteArenas?.[0];
-    if (remoteArena && isNewer(remoteArena.updated_at, local.arena.updated_at)) {
+    const unionAchievements = Array.from(
+      new Set([
+        ...(remoteArena?.unlocked_achievements_json ?? []),
+        ...local.arena.unlocked_achievements,
+      ])
+    );
+    const unionThemes = Array.from(
+      new Set([
+        'default',
+        ...(remoteArena?.purchased_themes_json ?? []),
+        ...local.arena.purchased_themes,
+      ])
+    ) as ArenaState['purchased_themes'];
+
+    const shouldTakeRemoteArena = Boolean(
+      remoteArena &&
+        (isBlankDefaultArena(local.arena) ||
+          isNewer(remoteArena.updated_at, local.arena.updated_at))
+    );
+
+    if (shouldTakeRemoteArena && remoteArena) {
       mergedArena = {
         id: remoteArena.id,
         week_key: remoteArena.week_key,
         bots: remoteArena.bots_json ?? local.arena.bots,
         trash_talk_log: remoteArena.trash_talk_log_json ?? [],
-        unlocked_achievements: remoteArena.unlocked_achievements_json ?? [],
-        purchased_themes: remoteArena.purchased_themes_json ?? ['default'],
+        unlocked_achievements: unionAchievements,
+        purchased_themes: unionThemes,
         updated_at: remoteArena.updated_at,
       };
     } else {
+      const arenaTimestamp =
+        mergedArena.updated_at === EPOCH_ISO ? new Date().toISOString() : mergedArena.updated_at;
+      mergedArena = {
+        ...mergedArena,
+        unlocked_achievements: unionAchievements,
+        purchased_themes: unionThemes,
+        updated_at: arenaTimestamp,
+      };
       const { error } = await client.from('arena_state').upsert(
         {
           id: mergedArena.id,
@@ -349,7 +432,7 @@ export async function syncWithSupabase(
           trash_talk_log_json: mergedArena.trash_talk_log,
           unlocked_achievements_json: mergedArena.unlocked_achievements,
           purchased_themes_json: mergedArena.purchased_themes,
-          updated_at: mergedArena.updated_at,
+          updated_at: arenaTimestamp,
         },
         { onConflict: 'user_id,week_key' }
       );

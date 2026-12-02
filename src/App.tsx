@@ -75,6 +75,7 @@ function CadenceShell() {
     guestMigrationData,
     importGuestData,
     dismissGuestMigration,
+    flushSync,
   } = useApp();
 
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -126,13 +127,15 @@ function CadenceShell() {
         duration: Infinity,
         action: {
           label: 'Refresh',
-          onClick: () => window.location.reload(),
+          onClick: () => {
+            void flushSync().finally(() => window.location.reload());
+          },
         },
       });
     };
     window.addEventListener('cadence:sw-update', onSwUpdate);
     return () => window.removeEventListener('cadence:sw-update', onSwUpdate);
-  }, []);
+  }, [flushSync]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {

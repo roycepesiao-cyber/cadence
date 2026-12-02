@@ -64,8 +64,9 @@ function safeWrite<T>(key: string, value: T): void {
   }
 }
 
+export const EPOCH_ISO = '1970-01-01T00:00:00.000Z';
+
 export function createDefaultProfile(userId = 'guest'): UserProfile {
-  const now = new Date().toISOString();
   return {
     user_id: userId,
     display_name: '',
@@ -83,12 +84,11 @@ export function createDefaultProfile(userId = 'guest'): UserProfile {
     custom_reward_title: 'Slow Coffee + Pastry',
     custom_reward_price: 90,
     vouchers: [],
-    updated_at: now,
+    updated_at: EPOCH_ISO,
   };
 }
 
 export function createDailyLog(dateKey: string): DailyLog {
-  const now = new Date().toISOString();
   return {
     id: `log_${dateKey}`,
     log_date: dateKey,
@@ -103,12 +103,11 @@ export function createDailyLog(dateKey: string): DailyLog {
     paper_prompt_done: false,
     freeze_used: false,
     bad_day_items: DEFAULT_BAD_DAY_ITEMS.map((item) => ({ ...item })),
-    updated_at: now,
+    updated_at: EPOCH_ISO,
   };
 }
 
 export function createDefaultArena(weekKey = getMondayWeekKey()): ArenaState {
-  const now = new Date().toISOString();
   return {
     id: `arena_${weekKey}`,
     week_key: weekKey,
@@ -116,7 +115,7 @@ export function createDefaultArena(weekKey = getMondayWeekKey()): ArenaState {
     trash_talk_log: [],
     unlocked_achievements: [],
     purchased_themes: ['default'],
-    updated_at: now,
+    updated_at: EPOCH_ISO,
   };
 }
 

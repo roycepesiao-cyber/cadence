@@ -115,6 +115,7 @@ interface AppContextValue {
   incrementHabit: (habitId: string, delta: number, dateKey?: string) => void;
   syncStatus: SyncStatus;
   lastSyncedAt: string | null;
+  flushSync: () => Promise<void>;
   guestMigrationData: WorkspaceSnapshot | null;
   importGuestData: () => void;
   dismissGuestMigration: () => void;
@@ -471,10 +472,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
     if (syncTimerRef.current) window.clearTimeout(syncTimerRef.current);
     syncTimerRef.current = window.setTimeout(() => {
+      syncTimerRef.current = null;
       void runSilentSync();
     }, 1400);
     return () => {
-      if (syncTimerRef.current) window.clearTimeout(syncTimerRef.current);
+      if (syncTimerRef.current) {
+        window.clearTimeout(syncTimerRef.current);
+        syncTimerRef.current = null;
+      }
     };
   }, [
     allLogs,
@@ -490,6 +495,34 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     projects,
     runSilentSync,
   ]);
+
+  const flushSync = useCallback(async () => {
+    if (!authUser || authUser.mode !== 'supabase') return;
+    if (syncTimerRef.current) {
+      window.clearTimeout(syncTimerRef.current);
+      syncTimerRef.current = null;
+    }
+    await runSilentSync();
+  }, [authUser, runSilentSync]);
+
+  // Flush pending sync when hiding tab or navigating away
+  useEffect(() => {
+    if (!authUser || authUser.mode !== 'supabase') return;
+    const flushIfPending = () => {
+      if (syncTimerRef.current || pendingSyncRef.current) {
+        void flushSync();
+      }
+    };
+    const onVisibility = () => {
+      if (document.visibilityState === 'hidden') flushIfPending();
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('pagehide', flushIfPending);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('pagehide', flushIfPending);
+    };
+  }, [authUser, flushSync]);
 
   // Randomized daily chat trigger when user has stalled and is not #1 on the leaderboard
   useEffect(() => {
@@ -1347,6 +1380,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         incrementHabit,
         syncStatus,
         lastSyncedAt,
+        flushSync,
         guestMigrationData,
         importGuestData,
         dismissGuestMigration,

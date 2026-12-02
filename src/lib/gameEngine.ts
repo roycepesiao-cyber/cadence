@@ -9,7 +9,7 @@ import {
   UserProfile,
 } from '../types/cadence';
 import { isHabitActiveOnDate, isHabitCompletedOnDate, isHabitScheduledForDate } from './habitEngine';
-import { daysBetweenDateKeys, getMondayWeekKey, getTodayKey } from './storage';
+import { daysBetweenDateKeys, EPOCH_ISO, getMondayWeekKey, getTodayKey } from './storage';
 
 export function isBoostActive(profile: UserProfile, now = Date.now()): boolean {
   if (!profile.xp_boost_until) return false;
@@ -245,13 +245,16 @@ export function applyWeeklyResetAndAutoFreeze(
   let nextLogs = { ...logs };
   let autoFrozeYesterday = false;
 
+  const profileIsUntouched = profile.updated_at === EPOCH_ISO;
+  const arenaIsUntouched = arena.updated_at === EPOCH_ISO;
+
   if (nextProfile.weekly_reset_at !== weekKey) {
     nextProfile = {
       ...nextProfile,
       weekly_xp: 0,
       weekly_reset_at: weekKey,
       weekly_freezes_left: Math.max(2, nextProfile.weekly_freezes_left),
-      updated_at: nowIso,
+      updated_at: profileIsUntouched ? EPOCH_ISO : nowIso,
     };
   }
 
@@ -266,15 +269,15 @@ export function applyWeeklyResetAndAutoFreeze(
       week_key: weekKey,
       bots: generateWeeklyRivals(weekKey),
       trash_talk_log: [],
-      updated_at: nowIso,
+      updated_at: arenaIsUntouched ? EPOCH_ISO : nowIso,
     };
   } else if (isLegacyFive) {
     nextArena = {
       ...nextArena,
       bots: generateWeeklyRivals(weekKey),
-      updated_at: nowIso,
+      updated_at: arenaIsUntouched ? EPOCH_ISO : nowIso,
     };
-  } else if (Date.now() - new Date(nextArena.updated_at).getTime() >= 3 * 3600 * 1000) {
+  } else if (!arenaIsUntouched && Date.now() - new Date(nextArena.updated_at).getTime() >= 3 * 3600 * 1000) {
     nextArena = {
       ...nextArena,
       bots: shuffleRivalStandings(nextArena.bots, nextProfile.weekly_xp),
