@@ -1,4 +1,5 @@
-import { RANKS, ACHIEVEMENTS } from '../data/constants';
+import { RANKS, ACHIEVEMENTS, generateWeeklyRivals } from '../data/constants';
+import { shuffleRivalStandings } from './rivalEngine';
 import {
   ArenaState,
   DailyLog,
@@ -254,17 +255,29 @@ export function applyWeeklyResetAndAutoFreeze(
     };
   }
 
+  const LEGACY_FIVE_IDS = new Set(['bot_mika', 'bot_zane', 'bot_kira', 'bot_devon', 'bot_tessa']);
+  const isLegacyFive =
+    nextArena.bots.length === 5 && nextArena.bots.every((b) => LEGACY_FIVE_IDS.has(b.id));
+
   if (nextArena.week_key !== weekKey) {
     nextArena = {
       ...nextArena,
       id: `arena_${weekKey}`,
       week_key: weekKey,
-      bots: nextArena.bots.map((b, idx) => ({
-        ...b,
-        weekly_xp: [35, 25, 20, 10, 5][idx] ?? 10,
-        last_delta: 0,
-      })),
+      bots: generateWeeklyRivals(weekKey),
       trash_talk_log: [],
+      updated_at: nowIso,
+    };
+  } else if (isLegacyFive) {
+    nextArena = {
+      ...nextArena,
+      bots: generateWeeklyRivals(weekKey),
+      updated_at: nowIso,
+    };
+  } else if (Date.now() - new Date(nextArena.updated_at).getTime() >= 3 * 3600 * 1000) {
+    nextArena = {
+      ...nextArena,
+      bots: shuffleRivalStandings(nextArena.bots, nextProfile.weekly_xp),
       updated_at: nowIso,
     };
   }

@@ -1,5 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
-import { CheckIcon, SignOutIcon } from '@phosphor-icons/react';
+import {
+  CheckIcon,
+  CloudCheckIcon,
+  InfoIcon,
+  PaletteIcon,
+  SignOutIcon,
+  UserCircleIcon,
+} from '@phosphor-icons/react';
 import { Download, Upload, User } from 'lucide-react';
 import { toast } from 'sonner';
 import { Drawer } from 'vaul';
@@ -171,8 +178,9 @@ export function SettingsModal({
             {/* Account Card */}
             {authUser && (
               <section className="neu-card rounded-[20px] p-4">
-                <p className="mb-3 text-[11px] font-extrabold uppercase tracking-[0.09em] text-subink">
-                  Account
+                <p className="mb-3 flex items-center gap-1.5 text-[13px] font-bold text-subink">
+                  <UserCircleIcon className="h-4 w-4 text-accent" weight="bold" />
+                  <span>Account</span>
                 </p>
                 <div className="flex items-center gap-3">
                   <span className="neu-inset flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-accent">
@@ -205,8 +213,9 @@ export function SettingsModal({
 
             {/* Profile & Preferences Card */}
             <section className="neu-card space-y-4 rounded-[20px] p-4">
-              <p className="text-[11px] font-extrabold uppercase tracking-[0.09em] text-subink">
-                Profile &amp; Theme
+              <p className="flex items-center gap-1.5 text-[13px] font-bold text-subink">
+                <PaletteIcon className="h-4 w-4 text-accent" weight="bold" />
+                <span>Profile &amp; theme</span>
               </p>
 
               {/* Display Name with Explicit Save */}
@@ -328,8 +337,9 @@ export function SettingsModal({
             {/* Sync & Backup Card */}
             <section className="neu-card space-y-3.5 rounded-[20px] p-4">
               <div className="flex items-center justify-between gap-2">
-                <p className="text-[11px] font-extrabold uppercase tracking-[0.09em] text-subink">
-                  Sync &amp; Backup
+                <p className="flex items-center gap-1.5 text-[13px] font-bold text-subink">
+                  <CloudCheckIcon className="h-4 w-4 text-accent" weight="bold" />
+                  <span>Sync &amp; backup</span>
                 </p>
                 <span
                   className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${SYNC_BADGES[syncStatus].tone}`}
@@ -420,8 +430,9 @@ export function SettingsModal({
 
             {/* About Card */}
             <section className="neu-card rounded-[20px] p-4">
-              <p className="text-[11px] font-extrabold uppercase tracking-[0.09em] text-subink">
-                About
+              <p className="flex items-center gap-1.5 text-[13px] font-bold text-subink">
+                <InfoIcon className="h-4 w-4 text-accent" weight="bold" />
+                <span>About</span>
               </p>
               <p className="mt-2 text-[13px] font-medium leading-relaxed text-subink">
                 Cadence keeps daily priorities, structured habits, and project milestones clear and calm without notification clutter.

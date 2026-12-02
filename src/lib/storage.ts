@@ -1,6 +1,6 @@
 import {
   DEFAULT_BAD_DAY_ITEMS,
-  DEFAULT_RIVAL_BOTS,
+  generateWeeklyRivals,
 } from '../data/constants';
 import {
   ArenaState,
@@ -112,7 +112,7 @@ export function createDefaultArena(weekKey = getMondayWeekKey()): ArenaState {
   return {
     id: `arena_${weekKey}`,
     week_key: weekKey,
-    bots: DEFAULT_RIVAL_BOTS.map((b) => ({ ...b })),
+    bots: generateWeeklyRivals(weekKey),
     trash_talk_log: [],
     unlocked_achievements: [],
     purchased_themes: ['default'],
@@ -239,11 +239,19 @@ export function saveArenaState(userId: string, state: ArenaState): void {
   safeWrite(userKey(userId, 'arena'), state);
 }
 
+export function extractFirstName(raw: string | undefined | null): string {
+  const clean = (raw ?? '').trim();
+  if (!clean) return '';
+  const firstToken = clean.split(/\s+/)[0] ?? '';
+  if (!firstToken) return '';
+  return firstToken.charAt(0).toUpperCase() + firstToken.slice(1);
+}
+
 export function resolveDisplayName(profile: UserProfile, authUser: AuthUser | null): string {
   const manual = profile.display_name?.trim();
   if (manual) return manual;
 
-  const accountName = authUser?.name?.trim();
+  const accountName = extractFirstName(authUser?.name);
   if (accountName) return accountName;
 
   const email = authUser?.email?.trim();

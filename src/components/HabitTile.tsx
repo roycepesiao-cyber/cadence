@@ -111,13 +111,13 @@ export function HabitTile({
             <p className={`truncate text-[15px] font-bold ${completed ? 'text-win' : 'text-ink'}`}>
               {habit.name}
             </p>
-            <p className="line-clamp-2 text-[11px] font-semibold leading-snug text-subink">
+            <p className="truncate text-[13px] font-semibold leading-snug text-subink">
               {subtitle}
             </p>
           </div>
         </button>
 
-        <div className="flex shrink-0 items-center gap-1.5">
+        <div className="flex shrink-0 items-center gap-2">
           <AnimatePresence>
             {showXpFloat ? (
               <motion.span
@@ -126,22 +126,22 @@ export function HabitTile({
                 animate={{ opacity: 1, y: -3, scale: 1 }}
                 exit={{ opacity: 0, y: -10 }}
                 transition={{ duration: 0.4 }}
-                className="inline-flex whitespace-nowrap rounded-full bg-winfill px-2.5 py-0.5 text-[11px] font-bold tabular-nums text-white"
+                className="inline-flex whitespace-nowrap rounded-full bg-winfill px-2.5 py-0.5 text-[13px] font-bold tabular-nums text-white"
               >
                 +{xpAmount} XP
               </motion.span>
             ) : isEnded ? (
-              <span className="inline-flex whitespace-nowrap rounded-full bg-muted px-2 py-0.5 text-[11px] font-bold text-subink">
+              <span className="whitespace-nowrap text-[13px] font-bold text-subink">
                 Ended
               </span>
             ) : !isScheduledToday ? (
-              <span className="inline-flex whitespace-nowrap rounded-full bg-muted px-2 py-0.5 text-[11px] font-bold text-subink">
+              <span className="whitespace-nowrap text-[13px] font-bold text-subink">
                 Off day
               </span>
             ) : (
               <span
-                className={`inline-flex whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-bold tabular-nums ${
-                  completed ? 'bg-win/15 text-win' : 'bg-muted text-subink'
+                className={`whitespace-nowrap text-[13px] font-bold tabular-nums ${
+                  completed ? 'text-win' : 'text-subink'
                 }`}
               >
                 {completed ? 'Done' : `+${xpAmount} XP`}
@@ -153,15 +153,15 @@ export function HabitTile({
             type="button"
             aria-label={`Edit ${habit.name}`}
             onClick={() => onEdit(habit)}
-            className="neu-btn flex h-7 w-7 items-center justify-center rounded-full text-subink hover:text-ink"
+            className="neu-btn flex h-9 w-9 items-center justify-center rounded-full text-subink hover:text-ink"
           >
-            <Pencil className="h-3.5 w-3.5" />
+            <Pencil className="h-4 w-4" />
           </button>
         </div>
       </div>
 
-      {/* Larpr-style 10-Segment Progress Row */}
-      <div className="mt-3 flex items-center justify-between gap-2.5">
+      {/* 10-Segment Progress Row */}
+      <div className="mt-3 flex items-center justify-between gap-3">
         <div className="flex flex-1 items-center gap-1" aria-hidden="true">
           {Array.from({ length: 10 }).map((_, i) => (
             <span
@@ -181,7 +181,7 @@ export function HabitTile({
 
         {habit.goalType === 'number' ? (
           <div className="flex shrink-0 items-center gap-1.5">
-            <span className="text-[11px] font-bold tabular-nums text-subink">
+            <span className="text-[13px] font-bold tabular-nums text-subink">
               {progress}/{target} {habit.unit}
             </span>
             <button
@@ -189,41 +189,41 @@ export function HabitTile({
               disabled={!canLogToday || progress <= 0}
               onClick={() => handleStep(-1)}
               aria-label={`Decrease ${habit.name}`}
-              className="neu-btn flex h-7 w-7 items-center justify-center rounded-[8px] text-subink disabled:opacity-35"
+              className="neu-btn flex h-9 w-9 items-center justify-center rounded-[10px] text-subink disabled:opacity-35"
             >
-              <Minus className="h-3 w-3" />
+              <Minus className="h-3.5 w-3.5" />
             </button>
             <button
               type="button"
               disabled={!canLogToday}
               onClick={() => handleStep(1)}
               aria-label={`Add 1 to ${habit.name}`}
-              className="flex h-7 items-center gap-0.5 rounded-[8px] px-2 text-[11px] font-bold text-white transition-transform active:scale-95 disabled:opacity-35"
+              className="flex h-9 items-center gap-0.5 rounded-[10px] px-2.5 text-[13px] font-bold text-white transition-transform active:scale-95 disabled:opacity-35"
               style={{ backgroundColor: habit.color }}
             >
-              <Plus className="h-3 w-3" />
+              <Plus className="h-3.5 w-3.5" />
               <span>1</span>
             </button>
           </div>
         ) : (
-          <span className="shrink-0 text-[11px] font-bold tabular-nums text-subink">
+          <span className="shrink-0 text-[13px] font-bold tabular-nums text-subink">
             {pct}%
           </span>
         )}
       </div>
 
       {last7Days.length > 0 && (
-        <div className="mt-2.5 flex items-center justify-between gap-1 border-t border-separator/70 pt-2">
-          <div className="flex items-center gap-1.5">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-subink/75">
-              7d
+        <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-separator/70 pt-2.5">
+          <div className="flex items-center gap-2">
+            <span className="text-[13px] font-semibold text-subink">
+              Last 7 days
             </span>
             {streak > 0 && (
               <span
                 title={`${streak}-day habit streak`}
-                className="inline-flex items-center gap-0.5 rounded-full bg-accent/12 px-1.5 py-0.5 text-[10px] font-bold tabular-nums text-accent"
+                className="inline-flex items-center gap-1 text-[13px] font-bold tabular-nums text-accent"
               >
-                <FlameIcon className="h-2.5 w-2.5" weight="fill" />
+                <FlameIcon className="h-3.5 w-3.5" weight="fill" />
                 {streak}d
               </span>
             )}
@@ -233,7 +233,7 @@ export function HabitTile({
               <span
                 key={dot.dateKey}
                 title={`${dot.dateKey}: ${dot.done ? 'Done' : dot.scheduled ? 'Missed' : 'Off day'}`}
-                className={`flex h-4 w-4 items-center justify-center rounded-full text-[9px] font-bold ${
+                className={`flex h-5 w-5 items-center justify-center rounded-full text-[11px] font-bold ${
                   dot.done
                     ? 'bg-winfill text-white'
                     : dot.scheduled

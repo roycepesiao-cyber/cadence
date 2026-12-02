@@ -1,5 +1,6 @@
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
 import { AuthUser } from '../types/cadence';
+import { extractFirstName } from './storage';
 
 const LOCAL_ACCOUNTS_KEY = 'cadence_local_accounts_v1';
 const LOCAL_SESSION_KEY = 'cadence_local_session_v1';
@@ -87,7 +88,7 @@ function toAuthUserFromSupabase(user: {
     ? user.user_metadata.display_name
     : '';
   const fallbackName = email.includes('@') ? email.split('@')[0] : 'User';
-  const cleanName = metaName.trim() || fallbackName;
+  const cleanName = extractFirstName(metaName) || fallbackName;
   return {
     id: user.id,
     email,
@@ -200,7 +201,7 @@ export async function signUpAccount(
   email: string,
   password: string
 ): Promise<{ user: AuthUser | null; error: string | null; notice?: string }> {
-  const cleanName = name.trim();
+  const cleanName = extractFirstName(name);
   const cleanEmail = email.trim().toLowerCase();
 
   if (!cleanName) return { user: null, error: 'Enter your name.' };

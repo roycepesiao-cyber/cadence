@@ -88,7 +88,7 @@ export function TodayCharts({ weeklyData, streakCount }: TodayChartsProps) {
               <div key={day.dateKey} className="flex flex-col items-center gap-1.5">
                 <div
                   title={`${day.dayLabel}: ${day.completedCount} done`}
-                  className={`flex h-8 w-8 items-center justify-center rounded-full text-[11px] font-bold transition-all ${
+                  className={`flex h-8 w-8 items-center justify-center rounded-full text-[11px] font-bold transition-colors ${
                     day.frozen
                       ? 'bg-sky-500/20 text-sky-600 ring-1 ring-sky-500/40 dark:text-sky-300'
                       : active

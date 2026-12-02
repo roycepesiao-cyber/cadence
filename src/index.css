@@ -384,6 +384,10 @@ p {
   border: 1px solid var(--separator);
 }
 
+.kanban-track {
+  background-color: rgb(var(--muted-rgb) / 0.36);
+}
+
 .neu-btn {
   background-color: rgb(var(--surface-rgb));
   border: 1px solid var(--separator);

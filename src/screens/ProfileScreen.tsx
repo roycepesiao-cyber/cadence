@@ -2,8 +2,10 @@ import { useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import NumberFlow from '@number-flow/react';
 import {
+  CalendarDotsIcon,
+  ChartBarIcon,
   CheckCircleIcon,
-  GearIcon,
+  ClockCounterClockwiseIcon,
   LockIcon,
   TrophyIcon,
 } from '@phosphor-icons/react';
@@ -29,7 +31,7 @@ import {
 import { AchievementDef } from '../types/cadence';
 
 interface ProfileScreenProps {
-  onOpenSettings: () => void;
+  onOpenSettings?: () => void;
 }
 
 function getAchievementMeta(id: string, coinReward: number) {
@@ -72,7 +74,7 @@ function getAchievementMeta(id: string, coinReward: number) {
 
 const BARCODE_WEIGHTS = [2, 1, 3, 1, 2, 1, 1, 3, 2, 1, 2, 3, 1, 1, 2, 1, 3, 1, 2, 1, 2, 3, 1, 2, 1];
 
-export function ProfileScreen({ onOpenSettings }: ProfileScreenProps) {
+export function ProfileScreen(_props: ProfileScreenProps) {
   const {
     authUser,
     profile,
@@ -157,132 +159,76 @@ export function ProfileScreen({ onOpenSettings }: ProfileScreenProps) {
   const initials = displayName.slice(0, 2).toUpperCase();
 
   return (
-    <div className="mx-auto max-w-2xl space-y-7">
-      {/* 1. Larpr-Style Vertical Lanyard Access Card */}
-      <section aria-label="Cadence Access Card" className="pt-1">
-        <div className="mx-auto flex max-w-[330px] flex-col items-center">
-          {/* Lanyard strap + clip */}
-          <div className="flex flex-col items-center" aria-hidden="true">
-            <div className="h-5 w-4 rounded-t-sm bg-ink/85" />
-            <div className="h-2.5 w-8 rounded-md border border-separator bg-muted" />
+    <div className="mx-auto max-w-2xl space-y-6">
+      {/* 1. Compact Identity + Horizontal Cadence Access Card */}
+      <section aria-label="Cadence Access Card" className="neu-card overflow-hidden rounded-[22px]">
+        <div className="p-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex min-w-0 items-center gap-3.5">
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-accent to-accentfill text-[16px] font-bold text-white">
+                {initials}
+              </div>
+              <div className="min-w-0">
+                <h1 className="truncate font-serif text-[28px] font-bold leading-tight text-ink">
+                  {displayName}
+                </h1>
+                <p className="truncate text-[13px] font-medium text-subink">
+                  {authUser?.mode === 'guest' ? 'Guest Mode (Local)' : authUser?.email || 'Local Workspace'} · {next ? `${next.minXp - profile.total_xp} XP to ${next.name}` : 'Max Rank'} ({progressPct}%)
+                </p>
+              </div>
+            </div>
+            <RankBadge rankId={current.id} size={34} />
           </div>
 
-          <div className="-mt-1 w-full overflow-hidden rounded-[22px] border border-separator bg-surface shadow-sm">
-            {/* Card punch slot */}
-            <div className="flex justify-center pt-3">
-              <span className="h-2 w-12 rounded-full border border-separator bg-muted/80" />
+          <div className="mt-4 grid grid-cols-2 gap-3 border-t border-separator pt-3.5 tabular-nums sm:grid-cols-4">
+            <div>
+              <p className="text-[13px] font-semibold text-subink">Member ID</p>
+              <p className="mt-0.5 text-[15px] font-bold text-ink">{memberCode}</p>
             </div>
-
-            <div className="px-5 pb-5 pt-3">
-              <div className="flex items-center justify-between border-b border-separator pb-3">
-                <div className="flex items-center gap-2">
-                  <CadenceLogo className="h-5 w-5" />
-                  <span className="text-[11px] font-extrabold uppercase tracking-[0.12em] text-ink">
-                    Cadence
-                  </span>
-                </div>
-                <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-subink">
-                  Access Card
-                </span>
-              </div>
-
-              <div className="mt-4 flex items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <p className="truncate text-[20px] font-bold tracking-tight text-ink">
-                    {displayName}
-                  </p>
-                  <p className="truncate text-[12px] font-medium text-subink">
-                    {authUser?.email || 'Local Workspace'}
-                  </p>
-                </div>
-                <RankBadge rankId={current.id} size={28} />
-              </div>
-
-              <div className="mt-5 grid grid-cols-2 gap-x-4 gap-y-3 border-t border-separator pt-3.5 tabular-nums">
-                <div>
-                  <p className="text-[10px] font-bold uppercase tracking-[0.1em] text-subink">
-                    Member ID
-                  </p>
-                  <p className="mt-0.5 text-[13px] font-bold text-ink">{memberCode}</p>
-                </div>
-                <div>
-                  <p className="text-[10px] font-bold uppercase tracking-[0.1em] text-subink">
-                    Rank
-                  </p>
-                  <p className="mt-0.5 text-[13px] font-bold text-ink">{current.name}</p>
-                </div>
-                <div>
-                  <p className="text-[10px] font-bold uppercase tracking-[0.1em] text-subink">
-                    XP
-                  </p>
-                  <p className="mt-0.5 text-[14px] font-bold text-ink">
-                    <NumberFlow value={profile.total_xp} />
-                  </p>
-                </div>
-                <div>
-                  <p className="text-[10px] font-bold uppercase tracking-[0.1em] text-subink">
-                    Streak
-                  </p>
-                  <p className="mt-0.5 text-[14px] font-bold text-ink">
-                    <NumberFlow value={profile.streak_count} suffix={profile.streak_count === 1 ? ' day' : ' days'} />
-                  </p>
-                </div>
-              </div>
+            <div>
+              <p className="text-[13px] font-semibold text-subink">Rank</p>
+              <p className="mt-0.5 text-[15px] font-bold text-ink">{current.name}</p>
             </div>
-
-            {/* Bottom Dark Barcode Strip */}
-            <div className="flex items-center justify-between gap-4 bg-ink px-5 py-3 text-bg">
-              <div className="flex h-6 items-stretch gap-[2px]" aria-hidden="true">
-                {BARCODE_WEIGHTS.map((w, idx) => (
-                  <span
-                    key={idx}
-                    className="rounded-[0.5px] bg-bg/90"
-                    style={{ width: `${w === 1 ? 1.5 : w === 2 ? 2.5 : 4}px` }}
-                  />
-                ))}
-              </div>
-              <div className="text-right leading-tight">
-                <p className="text-[10px] font-bold tracking-wide opacity-90">cadence.app</p>
-                <p className="text-[9px] font-semibold tabular-nums opacity-65">{memberCode}</p>
-              </div>
+            <div>
+              <p className="text-[13px] font-semibold text-subink">Total XP</p>
+              <p className="mt-0.5 text-[15px] font-bold text-ink">
+                <NumberFlow value={profile.total_xp} />
+              </p>
+            </div>
+            <div>
+              <p className="text-[13px] font-semibold text-subink">Streak</p>
+              <p className="mt-0.5 text-[15px] font-bold text-ink">
+                <NumberFlow value={profile.streak_count} suffix={profile.streak_count === 1 ? ' day' : ' days'} />
+              </p>
             </div>
           </div>
         </div>
-      </section>
 
-      {/* 2. Identity Row + Settings Button */}
-      <section className="space-y-3">
-        <div className="flex items-center gap-3.5">
-          <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-accent to-accentfill text-[18px] font-bold text-white">
-            {initials}
+        <div className="flex items-center justify-between gap-4 bg-ink px-5 py-2.5 text-bg">
+          <div className="flex items-center gap-2.5">
+            <CadenceLogo className="h-5 w-5" />
+            <div className="flex h-5 items-stretch gap-[2px]" aria-hidden="true">
+              {BARCODE_WEIGHTS.map((w, idx) => (
+                <span
+                  key={idx}
+                  className="rounded-[0.5px] bg-bg/90"
+                  style={{ width: `${w === 1 ? 1.5 : w === 2 ? 2.5 : 4}px` }}
+                />
+              ))}
+            </div>
           </div>
-          <div className="min-w-0 flex-1">
-            <h1 className="truncate font-serif text-[26px] font-bold leading-tight text-ink">
-              {displayName}
-            </h1>
-            <p className="truncate text-[13px] font-medium text-subink">
-              {authUser?.mode === 'guest' ? 'Guest Mode (Local)' : authUser?.email || 'Local Workspace'} · {next ? `${next.minXp - profile.total_xp} XP to ${next.name}` : 'Max Rank'} ({progressPct}%)
-            </p>
-          </div>
+          <p className="text-[13px] font-bold tabular-nums opacity-85">cadence.app</p>
         </div>
-
-        <button
-          type="button"
-          onClick={onOpenSettings}
-          className="larpr-cta-outline inline-flex min-h-[40px] items-center gap-2 rounded-full px-4 text-[13px] font-bold"
-        >
-          <GearIcon className="h-4 w-4 text-subink" />
-          <span>Settings</span>
-        </button>
       </section>
 
-      {/* 3. Last 4 Weeks 28-Day Activity Grid */}
+      {/* 2. Last 4 Weeks 28-Day Activity Grid */}
       <section className="space-y-2.5">
         <div className="flex items-center justify-between px-0.5">
-          <h2 className="text-[11px] font-extrabold uppercase tracking-[0.1em] text-subink">
-            Last 4 Weeks
+          <h2 className="flex items-center gap-2 text-[18px] font-bold tracking-[-0.01em] text-ink">
+            <CalendarDotsIcon className="h-[18px] w-[18px] text-accent" weight="bold" />
+            <span>Last 4 weeks</span>
           </h2>
-          <span className="text-[12px] font-semibold tabular-nums text-subink">
+          <span className="text-[13px] font-semibold tabular-nums text-subink">
             {activeDays} active {activeDays === 1 ? 'day' : 'days'}
           </span>
         </div>
@@ -313,13 +259,14 @@ export function ProfileScreen({ onOpenSettings }: ProfileScreenProps) {
         </div>
       </section>
 
-      {/* 4. Habit Consistency (Segmented Progress Rows) */}
+      {/* 3. Habit Consistency (Segmented Progress Rows) */}
       <section className="space-y-2.5">
         <div className="flex items-center justify-between px-0.5">
-          <h2 className="text-[11px] font-extrabold uppercase tracking-[0.1em] text-subink">
-            Habit Consistency
+          <h2 className="flex items-center gap-2 text-[18px] font-bold tracking-[-0.01em] text-ink">
+            <ChartBarIcon className="h-[18px] w-[18px] text-accent" weight="bold" />
+            <span>Habit consistency</span>
           </h2>
-          <span className="text-[12px] font-semibold text-subink">14d avg</span>
+          <span className="text-[13px] font-semibold text-subink">14d avg</span>
         </div>
 
         {habitStats.length === 0 ? (
@@ -383,13 +330,14 @@ export function ProfileScreen({ onOpenSettings }: ProfileScreenProps) {
         )}
       </section>
 
-      {/* 5. Clickable 2-Column Metallic Badges */}
+      {/* 4. Clickable 2-Column Metallic Badges */}
       <section className="space-y-2.5">
         <div className="flex items-center justify-between px-0.5">
-          <h2 className="text-[11px] font-extrabold uppercase tracking-[0.1em] text-subink">
-            Badges
+          <h2 className="flex items-center gap-2 text-[18px] font-bold tracking-[-0.01em] text-ink">
+            <TrophyIcon className="h-[18px] w-[18px] text-accent" weight="bold" />
+            <span>Badges</span>
           </h2>
-          <span className="text-[12px] font-semibold tabular-nums text-subink">
+          <span className="text-[13px] font-semibold tabular-nums text-subink">
             {unlockedCount}/{ACHIEVEMENTS.length}
           </span>
         </div>
@@ -432,10 +380,11 @@ export function ProfileScreen({ onOpenSettings }: ProfileScreenProps) {
         </div>
       </section>
 
-      {/* 6. Recent Activity */}
+      {/* 5. Recent Activity */}
       <section className="space-y-2.5">
-        <h2 className="px-0.5 text-[11px] font-extrabold uppercase tracking-[0.1em] text-subink">
-          Recent Activity
+        <h2 className="flex items-center gap-2 px-0.5 text-[18px] font-bold tracking-[-0.01em] text-ink">
+          <ClockCounterClockwiseIcon className="h-[18px] w-[18px] text-accent" weight="bold" />
+          <span>Recent activity</span>
         </h2>
 
         <div className="neu-card divide-y divide-separator overflow-hidden rounded-[20px]">
