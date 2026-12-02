@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
-import { Lock } from 'lucide-react';
+import { Compass, Lock } from 'lucide-react';
 import { CadenceLogo } from './CadenceLogo';
 
 interface AuthScreenProps {
@@ -66,7 +66,7 @@ export function AuthScreen({ onSignIn, onSignUp, onContinueAsGuest }: AuthScreen
               setError(null);
               setNotice(null);
             }}
-            className={`min-h-[40px] rounded-[11px] text-[13px] font-bold transition-all ${
+            className={`min-h-[40px] rounded-[11px] text-[13px] font-bold transition-colors ${
               mode === 'signin' ? 'neu-card text-ink' : 'text-subink'
             }`}
           >
@@ -79,7 +79,7 @@ export function AuthScreen({ onSignIn, onSignUp, onContinueAsGuest }: AuthScreen
               setError(null);
               setNotice(null);
             }}
-            className={`min-h-[40px] rounded-[11px] text-[13px] font-bold transition-all ${
+            className={`min-h-[40px] rounded-[11px] text-[13px] font-bold transition-colors ${
               mode === 'signup' ? 'neu-card text-ink' : 'text-subink'
             }`}
           >
@@ -90,8 +90,8 @@ export function AuthScreen({ onSignIn, onSignUp, onContinueAsGuest }: AuthScreen
         <form onSubmit={handleSubmit} className="mt-5 space-y-3.5">
           {mode === 'signup' && (
             <div>
-              <label htmlFor="auth-name" className="block text-[12px] font-bold text-subink">
-                Your Name
+              <label htmlFor="auth-name" className="block text-[13px] font-bold text-subink">
+                Your name
               </label>
               <input
                 id="auth-name"
@@ -106,8 +106,8 @@ export function AuthScreen({ onSignIn, onSignUp, onContinueAsGuest }: AuthScreen
           )}
 
           <div>
-            <label htmlFor="auth-email" className="block text-[12px] font-bold text-subink">
-              Email Address
+            <label htmlFor="auth-email" className="block text-[13px] font-bold text-subink">
+              Email address
             </label>
             <input
               id="auth-email"
@@ -122,7 +122,7 @@ export function AuthScreen({ onSignIn, onSignUp, onContinueAsGuest }: AuthScreen
           </div>
 
           <div>
-            <label htmlFor="auth-password" className="block text-[12px] font-bold text-subink">
+            <label htmlFor="auth-password" className="block text-[13px] font-bold text-subink">
               Password
             </label>
             <input
@@ -133,7 +133,7 @@ export function AuthScreen({ onSignIn, onSignUp, onContinueAsGuest }: AuthScreen
               autoComplete={mode === 'signin' ? 'current-password' : 'new-password'}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder="At least 6 characters"
+              placeholder={mode === 'signin' ? 'Enter your password' : 'At least 6 characters'}
               className="neu-inset mt-1 min-h-[46px] w-full rounded-[14px] px-4 text-[15px] font-semibold text-ink outline-none focus:ring-2 focus:ring-accent"
             />
           </div>
@@ -165,19 +165,20 @@ export function AuthScreen({ onSignIn, onSignUp, onContinueAsGuest }: AuthScreen
 
         <div className="mt-5 flex items-center gap-3">
           <span className="h-px flex-1 bg-separator" />
-          <span className="text-[11px] font-bold uppercase tracking-wider text-subink">or</span>
+          <span className="text-[13px] font-semibold text-subink">or</span>
           <span className="h-px flex-1 bg-separator" />
         </div>
 
         <button
           type="button"
           onClick={onContinueAsGuest}
-          className="neu-btn mt-4 min-h-[46px] w-full rounded-[16px] text-[14px] font-bold text-ink"
+          className="neu-btn mt-4 inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-[16px] text-[15px] font-bold text-ink"
         >
-          Continue as Guest
+          <Compass className="h-4 w-4 text-accent" />
+          <span>Continue as Guest</span>
         </button>
-        <p className="mt-2 text-center text-[11px] font-medium text-subink">
-          Test Cadence locally without an account. Data is saved in this browser.
+        <p className="mt-2 text-center text-[13px] font-medium text-subink">
+          Test Cadence locally without an account. Data stays in this browser.
         </p>
       </motion.div>
     </div>

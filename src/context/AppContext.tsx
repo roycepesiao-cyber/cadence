@@ -1,6 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
-import { POINTS, SHOP_ITEMS } from '../data/constants';
+import { POINTS, SHOP_ITEMS, SHOP_LIMITS } from '../data/constants';
 import {
   continueAsGuestSession,
   getCurrentSession,
@@ -20,6 +20,7 @@ import {
   computeXpGain,
   evaluateAchievements,
   getRankForXp,
+  isBoostActive,
   isRivalMuteActive,
   touchActiveStreak,
 } from '../lib/gameEngine';
@@ -139,8 +140,8 @@ interface AppContextValue {
   toggleVoucherUsed: (voucherId: string) => void;
   setTheme: (theme: ThemeId) => void;
   updateDisplayName: (name: string) => void;
-  triggerRivalCheck: () => void;
-  sendRivalReply: (text: string, kind: 'watch_me' | 'five_mins' | 'muted') => void;
+  triggerRivalCheck: (botId?: string) => void;
+  sendRivalReply: (text: string, kind: 'watch_me' | 'five_mins' | 'muted', botId?: string) => void;
 }
 
 const AppContext = createContext<AppContextValue | null>(null);
@@ -974,6 +975,26 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         return;
       }
 
+      if (item.kind === 'freeze' && profile.weekly_freezes_left >= SHOP_LIMITS.MAX_FREEZES_HELD) {
+        toast.error(`Freeze cap reached (max ${SHOP_LIMITS.MAX_FREEZES_HELD} held). Save freezes for emergencies.`);
+        return;
+      }
+      if (item.kind === 'boost' && isBoostActive(profile)) {
+        toast.error('2x XP Boost is already active. Wait for it to expire.');
+        return;
+      }
+      if (item.kind === 'mute' && !profile.bad_day_mode && isRivalMuteActive(profile)) {
+        toast.error('Chats are already muted. Cannot stack passes.');
+        return;
+      }
+      if (
+        item.kind === 'joy' &&
+        (profile.vouchers ?? []).some((v) => !v.used && v.title === item.title)
+      ) {
+        toast.error('Use your existing voucher before redeeming another.');
+        return;
+      }
+
       if (profile.coins < item.price) {
         toast.error(`Need ${item.price - profile.coins} more Coins.`);
         return;
@@ -1035,8 +1056,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const redeemCustomReward = useCallback(() => {
     const price = profile.custom_reward_price;
-    if (!profile.custom_reward_title.trim()) {
+    const cleanTitle = profile.custom_reward_title.trim();
+    if (!cleanTitle) {
       toast.error('Add a reward title first.');
+      return;
+    }
+    if ((profile.vouchers ?? []).some((v) => !v.used && v.title === cleanTitle)) {
+      toast.error('Use your current custom reward voucher before redeeming another.');
       return;
     }
     if (profile.coins < price) {
@@ -1046,7 +1072,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     const nowIso = new Date().toISOString();
     const voucher: RewardVoucher = {
       id: `vc_${Date.now()}`,
-      title: profile.custom_reward_title.trim(),
+      title: cleanTitle,
       price,
       redeemed_at: nowIso,
       used: false,
@@ -1058,7 +1084,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       updated_at: nowIso,
     }));
     toast.success(`Voucher created: ${voucher.title}`);
-  }, [profile.coins, profile.custom_reward_price, profile.custom_reward_title]);
+  }, [profile.coins, profile.custom_reward_price, profile.custom_reward_title, profile.vouchers]);
 
   const toggleVoucherUsed = useCallback((voucherId: string) => {
     setProfile((prev) => ({
@@ -1111,21 +1137,24 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setRivalChatOpen(false);
   }, []);
 
-  const triggerRivalCheck = useCallback(() => {
-    const res = maybeGenerateTrashTalk(profile, arena, 'idle', displayName);
-    if (res.newEntry) {
-      setArena({
-        ...res.arena,
-        trash_talk_log: res.arena.trash_talk_log.map((m) =>
-          rivalChatOpen ? { ...m, read: true } : m
-        ),
-      });
-    }
-  }, [arena, displayName, profile, rivalChatOpen]);
+  const triggerRivalCheck = useCallback(
+    (botId?: string) => {
+      const res = maybeGenerateTrashTalk(profile, arena, 'idle', displayName, botId);
+      if (res.newEntry) {
+        setArena({
+          ...res.arena,
+          trash_talk_log: res.arena.trash_talk_log.map((m) =>
+            rivalChatOpen ? { ...m, read: true } : m
+          ),
+        });
+      }
+    },
+    [arena, displayName, profile, rivalChatOpen]
+  );
 
   const sendRivalReply = useCallback(
-    (text: string, kind: 'watch_me' | 'five_mins' | 'muted') => {
-      setArena((prev) => appendReplyExchange(prev, text, kind, displayName));
+    (text: string, kind: 'watch_me' | 'five_mins' | 'muted', botId?: string) => {
+      setArena((prev) => appendReplyExchange(prev, text, kind, displayName, botId));
     },
     [displayName]
   );

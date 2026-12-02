@@ -2,13 +2,19 @@ import { useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   ArrowRightIcon,
+  CheckCircleIcon,
   CheckIcon,
+  FlameIcon,
   KanbanIcon,
   LightningIcon,
+  ListChecksIcon,
   PencilSimpleIcon,
   PlusIcon,
+  RepeatIcon,
   ShieldIcon,
+  SnowflakeIcon,
   SparkleIcon,
+  TrophyIcon,
 } from '@phosphor-icons/react';
 import NumberFlow from '@number-flow/react';
 import { FocusTimerBar } from '../components/FocusTimerBar';
@@ -184,7 +190,7 @@ export function TodayView() {
           role="switch"
           aria-checked={profile.bad_day_mode}
           onClick={toggleBadDayMode}
-          className={`inline-flex min-h-[38px] shrink-0 items-center gap-1.5 self-start rounded-full px-3.5 py-1.5 text-[12px] font-bold transition-colors sm:self-auto ${
+          className={`inline-flex min-h-[40px] shrink-0 items-center gap-1.5 self-start rounded-full px-3.5 py-1.5 text-[13px] font-bold transition-colors sm:self-auto ${
             profile.bad_day_mode
               ? 'bg-winfill text-white'
               : 'neu-btn text-subink hover:text-ink'
@@ -254,21 +260,21 @@ export function TodayView() {
             transition={{ duration: 0.16, ease: [0.23, 1, 0.32, 1] }}
             className="space-y-6"
           >
-            {/* 1. Hero Daily Focus Card (Larpr Daily Challenge style) */}
-            <section aria-label="Daily focus" className="larpr-hero rounded-[24px] p-5">
+            {/* 1. Hero Daily Focus Card */}
+            <section aria-label="Daily focus" className="larpr-hero rounded-[24px] p-5 sm:p-6">
               <div className="flex items-center justify-between gap-2">
                 <span className="flex h-10 w-10 items-center justify-center rounded-[12px] bg-white/15">
                   <LightningIcon className="h-5 w-5 text-white" weight="fill" />
                 </span>
                 {boostRemaining && (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-white/20 px-2.5 py-1 text-[11px] font-bold text-white">
-                    <SparkleIcon className="h-3 w-3" weight="fill" />
+                  <span className="inline-flex items-center gap-1 rounded-full bg-white/20 px-3 py-1 text-[13px] font-bold text-white">
+                    <SparkleIcon className="h-3.5 w-3.5" weight="fill" />
                     2x XP ({boostRemaining})
                   </span>
                 )}
               </div>
 
-              <h2 className="mt-4 text-[24px] font-bold leading-tight tracking-tight text-white">
+              <h2 className="mt-4 text-[24px] font-bold leading-tight tracking-[-0.015em] text-white">
                 {nextTask
                   ? nextTask.title
                   : activeTasks.length > 0 && completedTasks === activeTasks.length
@@ -276,11 +282,7 @@ export function TodayView() {
                   : "Lock in today's Top 3"}
               </h2>
 
-              <p className="mt-1 text-[12px] font-bold uppercase tracking-[0.08em] text-white/80">
-                Daily Focus · {completedActionItems}/{totalActionItems} items done
-              </p>
-
-              <p className="mt-2.5 text-[14px] font-medium leading-snug text-white/90">
+              <p className="mt-2 text-[15px] font-medium leading-snug text-white/90">
                 {nextTask
                   ? `First step: ${nextTask.firstStep || 'Start for 2 minutes'}`
                   : activeTasks.length > 0
@@ -288,22 +290,12 @@ export function TodayView() {
                   : 'Pick up to 3 high-impact tasks to stay focused without overwhelm.'}
               </p>
 
-              <div className="mt-4 flex flex-wrap gap-1.5">
-                <span className="rounded-lg bg-white/18 px-2.5 py-1 text-[12px] font-bold text-white">
-                  {current.name} Rank
-                </span>
-                <span className="rounded-lg bg-white/18 px-2.5 py-1 text-[12px] font-bold text-white">
-                  {activeTasks.length} priorities
-                </span>
-                <span className="rounded-lg bg-white/18 px-2.5 py-1 text-[12px] font-bold text-white">
-                  {dueHabits.length} habits
-                </span>
-                {remainingFocusXp > 0 && (
-                  <span className="rounded-lg bg-white/18 px-2.5 py-1 text-[12px] font-bold tabular-nums text-white">
-                    Up to {remainingFocusXp} XP left
-                  </span>
-                )}
-              </div>
+              <p className="mt-2.5 text-[13px] font-semibold tabular-nums text-white/80">
+                {current.name} rank · {completedActionItems}/{totalActionItems} done ·{' '}
+                {activeTasks.length} {activeTasks.length === 1 ? 'priority' : 'priorities'} ·{' '}
+                {dueHabits.length} {dueHabits.length === 1 ? 'habit' : 'habits'}
+                {remainingFocusXp > 0 ? ` · ${remainingFocusXp} XP left` : ''}
+              </p>
 
               <FocusTimerBar />
 
@@ -316,7 +308,7 @@ export function TodayView() {
                     setCheckInOpen(true);
                   }
                 }}
-                className="larpr-cta mt-5 flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full px-5 text-[14px] font-bold"
+                className="larpr-cta mt-5 flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full px-5 text-[15px] font-bold"
               >
                 <span className="truncate">
                   {nextTask
@@ -329,37 +321,39 @@ export function TodayView() {
               </button>
             </section>
 
-            {/* 2. Continue Active Project Card (Larpr Continue Roadmap style) */}
-            <section aria-label="Continue project" className="neu-card rounded-[22px] p-4">
+            {/* 2. Continue Active Project Card */}
+            <section aria-label="Continue project" className="neu-card rounded-[22px] p-5">
               <div className="flex items-start justify-between gap-3">
-                <div className="flex min-w-0 items-start gap-3">
+                <div className="flex min-w-0 items-center gap-3">
                   <span className="neu-inset flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] text-accent">
                     <KanbanIcon className="h-5 w-5" weight="bold" />
                   </span>
                   <div className="min-w-0 flex-1">
-                    <p className="text-[11px] font-extrabold uppercase tracking-[0.09em] text-subink">
-                      Continue Project
-                    </p>
-                    <div className="mt-0.5 flex items-center gap-2">
+                    <div className="flex items-center gap-2">
                       {activeProject && (
                         <span
                           className="h-2.5 w-2.5 shrink-0 rounded-full"
                           style={{ backgroundColor: activeProject.color }}
                         />
                       )}
-                      <h2 className="truncate text-[17px] font-bold text-ink">
-                        {activeProject ? activeProject.name : 'No active project yet'}
+                      <h2 className="truncate text-[18px] font-bold text-ink">
+                        {activeProject ? activeProject.name : 'Start a project'}
                       </h2>
                     </div>
+                    <p className="mt-0.5 text-[13px] font-semibold tabular-nums text-subink">
+                      {activeProject
+                        ? `${activeProjectDoneCount.done} of ${activeProjectDoneCount.total} milestones done · +50 XP each`
+                        : 'Track tasks, subtasks, and +50 XP milestones on a board.'}
+                    </p>
                   </div>
                 </div>
 
                 {dueProjectTasks.length > 0 && (
                   <span
-                    className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-bold tabular-nums ${
+                    className={`shrink-0 text-[13px] font-bold tabular-nums ${
                       overdueTaskCount > 0
-                        ? 'bg-danger/12 text-danger'
-                        : 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
+                        ? 'text-danger'
+                        : 'text-amber-700 dark:text-amber-300'
                     }`}
                   >
                     {overdueTaskCount > 0
@@ -369,61 +363,52 @@ export function TodayView() {
                 )}
               </div>
 
-              <div className="mt-3 rounded-[14px] border border-separator bg-muted/45 px-3.5 py-3">
-                {activeProject ? (
-                  <>
-                    <p className="text-[11px] font-semibold tabular-nums text-subink">
-                      {activeProjectDoneCount.done} of {activeProjectDoneCount.total} milestones done · +50 XP each
-                    </p>
-                    <p className="mt-0.5 truncate text-[15px] font-bold text-ink">
-                      {nextProjectTask
-                        ? nextProjectTask.title
-                        : activeProjectDoneCount.total > 0
-                        ? 'All milestones complete!'
-                        : 'Add your first milestone on the board'}
-                    </p>
-                  </>
-                ) : (
-                  <p className="text-[13px] font-medium text-subink">
-                    Create a board in Projects to track tasks, subtasks, and +50 XP milestones.
+              {activeProject && (
+                <div className="mt-4 border-t border-separator pt-3.5">
+                  <p className="truncate text-[15px] font-bold text-ink">
+                    {nextProjectTask
+                      ? `Next up: ${nextProjectTask.title}`
+                      : activeProjectDoneCount.total > 0
+                      ? 'All milestones complete!'
+                      : 'Add your first milestone on the board'}
                   </p>
-                )}
 
-                {dueProjectTasks.length > 0 && (
-                  <div className="mt-2.5 space-y-1.5 border-t border-separator pt-2">
-                    {dueProjectTasks.slice(0, 2).map((task) => {
-                      const proj = projects.find((p) => p.id === task.project_key);
-                      const isOverdue = Boolean(task.due_date && task.due_date < todayLog.log_date);
-                      return (
-                        <div
-                          key={task.id}
-                          className="flex items-center justify-between gap-2 text-[12px]"
-                        >
-                          <span className="flex min-w-0 items-center gap-1.5 font-semibold text-ink">
-                            <span
-                              className="h-2 w-2 shrink-0 rounded-full"
-                              style={{ backgroundColor: proj?.color ?? '#E0628A' }}
-                            />
-                            <span className="truncate">{task.title}</span>
-                          </span>
-                          <span
-                            className={`shrink-0 font-bold tabular-nums ${
-                              isOverdue ? 'text-danger' : 'text-amber-700 dark:text-amber-300'
-                            }`}
+                  {dueProjectTasks.length > 0 && (
+                    <div className="mt-2.5 space-y-1.5 border-t border-separator/70 pt-2.5">
+                      {dueProjectTasks.slice(0, 2).map((task) => {
+                        const proj = projects.find((p) => p.id === task.project_key);
+                        const isOverdue = Boolean(task.due_date && task.due_date < todayLog.log_date);
+                        return (
+                          <div
+                            key={task.id}
+                            className="flex items-center justify-between gap-2 text-[13px]"
                           >
-                            {isOverdue ? `Overdue (${task.due_date})` : 'Due today'}
-                          </span>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
+                            <span className="flex min-w-0 items-center gap-2 font-semibold text-ink">
+                              <span
+                                className="h-2 w-2 shrink-0 rounded-full"
+                                style={{ backgroundColor: proj?.color ?? '#E0628A' }}
+                              />
+                              <span className="truncate">{task.title}</span>
+                            </span>
+                            <span
+                              className={`shrink-0 font-bold tabular-nums ${
+                                isOverdue ? 'text-danger' : 'text-amber-700 dark:text-amber-300'
+                              }`}
+                            >
+                              {isOverdue ? `Overdue (${task.due_date})` : 'Due today'}
+                            </span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              )}
 
               <button
                 type="button"
                 onClick={() => setScreen('projects')}
-                className="larpr-cta mt-3.5 flex min-h-[44px] w-full items-center justify-center rounded-full px-5 text-[14px] font-bold"
+                className="larpr-cta mt-4 flex min-h-[44px] w-full items-center justify-center rounded-full px-5 text-[15px] font-bold"
               >
                 {activeProject ? 'Open board' : 'Create project'}
               </button>
@@ -431,99 +416,106 @@ export function TodayView() {
 
             {/* 3. Your Progress 2x2 Bento Stat Grid */}
             <section className="space-y-2.5">
-              <h2 className="px-0.5 text-[16px] font-bold tracking-[-0.01em] text-ink">
+              <h2 className="px-0.5 text-[18px] font-bold tracking-[-0.01em] text-ink">
                 Your progress
               </h2>
 
               <div className="neu-card grid grid-cols-2 divide-x divide-y divide-separator overflow-hidden rounded-[22px]">
                 <div className="p-4">
-                  <p className="text-[11px] font-extrabold uppercase tracking-[0.09em] text-subink">
-                    Today
+                  <p className="flex items-center gap-1.5 text-[13px] font-bold text-subink">
+                    <CheckCircleIcon className="h-4 w-4 text-win" weight="fill" />
+                    <span>Today</span>
                   </p>
                   <p className="mt-1.5 text-[24px] font-bold leading-none tabular-nums text-ink">
                     <NumberFlow value={completedActionItems} />
-                    <span className="text-[16px] font-semibold text-subink">
+                    <span className="text-[15px] font-semibold text-subink">
                       {' '}
                       / {totalActionItems}
                     </span>
                   </p>
-                  <p className="mt-1.5 text-[12px] font-medium text-subink">
+                  <p className="mt-1.5 text-[13px] font-medium text-subink">
                     {dailyPct}% complete
                   </p>
                 </div>
 
                 <div className="p-4">
-                  <p className="text-[11px] font-extrabold uppercase tracking-[0.09em] text-subink">
-                    Streak
+                  <p className="flex items-center gap-1.5 text-[13px] font-bold text-subink">
+                    <FlameIcon className="h-4 w-4 text-accent" weight="fill" />
+                    <span>Streak</span>
                   </p>
                   <p className="mt-1.5 text-[24px] font-bold leading-none tabular-nums text-ink">
                     <NumberFlow value={profile.streak_count} />{' '}
-                    <span className="text-[16px] font-semibold text-subink">
+                    <span className="text-[15px] font-semibold text-subink">
                       {profile.streak_count === 1 ? 'day' : 'days'}
                     </span>
                   </p>
-                  <p className="mt-1.5 text-[12px] font-medium text-subink">
+                  <p className="mt-1.5 text-[13px] font-medium text-subink">
                     Complete a task to keep it going
                   </p>
                 </div>
 
                 <div className="p-4">
-                  <p className="text-[11px] font-extrabold uppercase tracking-[0.09em] text-subink">
-                    This week
+                  <p className="flex items-center gap-1.5 text-[13px] font-bold text-subink">
+                    <TrophyIcon className="h-4 w-4 text-amber-500" weight="fill" />
+                    <span>This week</span>
                   </p>
                   <p className="mt-1.5 text-[24px] font-bold leading-none tabular-nums text-ink">
                     <NumberFlow value={profile.weekly_xp} />{' '}
-                    <span className="text-[16px] font-semibold text-subink">XP</span>
+                    <span className="text-[15px] font-semibold text-subink">XP</span>
                   </p>
                   <button
                     type="button"
                     onClick={() => setScreen('arena')}
-                    className="mt-1.5 text-[12px] font-bold text-ink underline underline-offset-2 hover:text-accent"
+                    className="mt-1.5 text-[13px] font-bold text-accent hover:underline"
                   >
                     See leaderboard
                   </button>
                 </div>
 
                 <div className="p-4">
-                  <p className="text-[11px] font-extrabold uppercase tracking-[0.09em] text-subink">
-                    Freezes
+                  <p className="flex items-center gap-1.5 text-[13px] font-bold text-subink">
+                    <SnowflakeIcon className="h-4 w-4 text-sky-500" weight="fill" />
+                    <span>Freezes</span>
                   </p>
                   <p className="mt-1.5 text-[24px] font-bold leading-none tabular-nums text-ink">
                     <NumberFlow value={profile.weekly_freezes_left} />{' '}
-                    <span className="text-[16px] font-semibold text-subink">left</span>
+                    <span className="text-[15px] font-semibold text-subink">left</span>
                   </p>
-                  <p className="mt-1.5 text-[12px] font-medium text-subink">
+                  <p className="mt-1.5 text-[13px] font-medium text-subink">
                     Protects your streak
                   </p>
                 </div>
               </div>
             </section>
 
-            {/* 4. Priority Tasks (Today's goals grouped list) */}
+            {/* 4. Priority Tasks */}
             <section className="space-y-2.5">
               <div className="flex items-center justify-between px-0.5">
-                <h2 className="text-[16px] font-bold tracking-[-0.01em] text-ink">
-                  Today&apos;s priorities
+                <h2 className="flex items-center gap-2 text-[18px] font-bold tracking-[-0.01em] text-ink">
+                  <ListChecksIcon className="h-[18px] w-[18px] text-accent" weight="bold" />
+                  <span>Today&apos;s priorities</span>
                 </h2>
-                <button
-                  type="button"
-                  onClick={() => setCheckInOpen(true)}
-                  className="inline-flex items-center gap-1 text-[13px] font-bold text-accent hover:underline"
-                >
-                  <PencilSimpleIcon className="h-3.5 w-3.5" weight="bold" />
-                  <span>Edit Top 3</span>
-                </button>
+                {activeTasks.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setCheckInOpen(true)}
+                    className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full px-2.5 text-[13px] font-bold text-accent hover:bg-muted/50"
+                  >
+                    <PencilSimpleIcon className="h-3.5 w-3.5" weight="bold" />
+                    <span>Edit Top 3</span>
+                  </button>
+                )}
               </div>
 
               {activeTasks.length === 0 ? (
                 <div className="neu-card rounded-[20px] p-6 text-center">
-                  <p className="text-[14px] font-semibold text-subink">
+                  <p className="text-[15px] font-semibold text-subink">
                     No priority tasks set for today yet.
                   </p>
                   <button
                     type="button"
                     onClick={() => setCheckInOpen(true)}
-                    className="larpr-cta mt-4 inline-flex min-h-[42px] items-center justify-center rounded-full px-5 text-[13px] font-bold"
+                    className="larpr-cta mt-4 inline-flex min-h-[44px] items-center justify-center rounded-full px-5 text-[15px] font-bold"
                   >
                     Set Today&apos;s Top 3
                   </button>
@@ -558,7 +550,7 @@ export function TodayView() {
                           >
                             {task.title}
                           </p>
-                          <p className="truncate text-[12px] font-semibold text-subink">
+                          <p className="truncate text-[13px] font-semibold text-subink">
                             {task.done ? 'Completed' : `+${taskXpAmount} XP · ${task.firstStep || 'Start for 2 minutes'}`}
                           </p>
                         </div>
@@ -577,20 +569,21 @@ export function TodayView() {
               )}
             </section>
 
-            {/* 5. Daily Habits with 10-Segment Progress Bars */}
+            {/* 5. Daily Habits */}
             <section className="space-y-2.5">
               <div className="flex flex-wrap items-center justify-between gap-2 px-0.5">
-                <div className="flex items-baseline gap-2">
-                  <h2 className="text-[16px] font-bold tracking-[-0.01em] text-ink">
-                    Daily habits
+                <div className="flex items-center gap-2">
+                  <h2 className="flex items-center gap-2 text-[18px] font-bold tracking-[-0.01em] text-ink">
+                    <RepeatIcon className="h-[18px] w-[18px] text-accent" weight="bold" />
+                    <span>Daily habits</span>
                   </h2>
-                  <span className="text-[12px] font-semibold tabular-nums text-subink">
+                  <span className="text-[13px] font-semibold tabular-nums text-subink">
                     {completedSelectedDayHabits}/{dueForSelectedDay.length} due
                   </span>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2">
-                  {habits.length > 0 && (
+                {habits.length > 0 && (
+                  <div className="flex flex-wrap items-center gap-2">
                     <div
                       role="group"
                       aria-label="Habit log date"
@@ -599,7 +592,7 @@ export function TodayView() {
                       <button
                         type="button"
                         onClick={() => setHabitViewDay('today')}
-                        className={`rounded-full px-2.5 py-1 text-[11px] font-bold transition-colors ${
+                        className={`min-h-[34px] rounded-full px-3 text-[13px] font-bold transition-colors ${
                           habitViewDay === 'today' ? 'neu-card text-ink' : 'text-subink'
                         }`}
                       >
@@ -608,41 +601,41 @@ export function TodayView() {
                       <button
                         type="button"
                         onClick={() => setHabitViewDay('yesterday')}
-                        className={`rounded-full px-2.5 py-1 text-[11px] font-bold transition-colors ${
+                        className={`min-h-[34px] rounded-full px-3 text-[13px] font-bold transition-colors ${
                           habitViewDay === 'yesterday' ? 'neu-card text-ink' : 'text-subink'
                         }`}
                       >
                         Yesterday
                       </button>
                     </div>
-                  )}
-                  {habits.length > dueForSelectedDay.length && (
+                    {habits.length > dueForSelectedDay.length && (
+                      <button
+                        type="button"
+                        onClick={() => setShowAllHabits((v) => !v)}
+                        className="neu-btn min-h-[36px] rounded-full px-3.5 text-[13px] font-bold text-subink hover:text-ink"
+                      >
+                        {showAllHabits ? 'Due' : `Show all (${habits.length})`}
+                      </button>
+                    )}
                     <button
                       type="button"
-                      onClick={() => setShowAllHabits((v) => !v)}
-                      className="neu-btn rounded-full px-3 py-1 text-[12px] font-bold text-subink hover:text-ink"
+                      onClick={() => {
+                        setEditingHabit(null);
+                        setHabitModalOpen(true);
+                      }}
+                      className="neu-btn inline-flex min-h-[36px] items-center gap-1 rounded-full px-3.5 text-[13px] font-bold text-accent"
                     >
-                      {showAllHabits ? 'Due' : `Show All (${habits.length})`}
+                      <PlusIcon className="h-3.5 w-3.5" weight="bold" />
+                      <span>New habit</span>
                     </button>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setEditingHabit(null);
-                      setHabitModalOpen(true);
-                    }}
-                    className="neu-btn inline-flex min-h-[34px] items-center gap-1 rounded-full px-3 text-[12px] font-bold text-accent"
-                  >
-                    <PlusIcon className="h-3.5 w-3.5" weight="bold" />
-                    <span>New Habit</span>
-                  </button>
-                </div>
+                  </div>
+                )}
               </div>
 
               {habits.length === 0 ? (
                 <div className="neu-card rounded-[20px] p-6 text-center">
-                  <p className="text-[14px] font-semibold text-subink">
-                    No habits created yet. Build daily routines with custom schedules and targets.
+                  <p className="text-[15px] font-semibold text-subink">
+                    No habits yet. Build daily routines with custom schedules and targets.
                   </p>
                   <button
                     type="button"
@@ -650,10 +643,10 @@ export function TodayView() {
                       setEditingHabit(null);
                       setHabitModalOpen(true);
                     }}
-                    className="larpr-cta mt-4 inline-flex min-h-[42px] items-center gap-1.5 rounded-full px-5 text-[13px] font-bold"
+                    className="larpr-cta mt-4 inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-5 text-[15px] font-bold"
                   >
                     <PlusIcon className="h-4 w-4" weight="bold" />
-                    <span>Create Your First Habit</span>
+                    <span>Create your first habit</span>
                   </button>
                 </div>
               ) : visibleHabits.length === 0 ? (
@@ -665,7 +658,7 @@ export function TodayView() {
                   </p>
                 </div>
               ) : (
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div className="space-y-3">
                   {visibleHabits.map((habit) => {
                     const evalHabit =
                       habitViewDay === 'yesterday' && habit.startDate > yesterdayKey

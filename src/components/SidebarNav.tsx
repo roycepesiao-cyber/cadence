@@ -54,7 +54,7 @@ export function SidebarNav({ onOpenSettings, onSelectScreen }: SidebarNavProps) 
               type="button"
               aria-current={active ? 'page' : undefined}
               onClick={() => onSelectScreen(item.id)}
-              className={`pressable flex min-h-[44px] w-full items-center justify-between rounded-[12px] px-3 text-[14px] font-bold transition-all ${
+              className={`pressable flex min-h-[44px] w-full items-center justify-between rounded-[12px] px-3 text-[15px] font-bold transition-colors ${
                 active
                   ? 'neu-card text-ink'
                   : 'hover-row text-subink hover:text-ink'

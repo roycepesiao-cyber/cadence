@@ -8,11 +8,12 @@ import {
   SnowflakeIcon,
   SparkleIcon,
   SpeakerSlashIcon,
+  TrophyIcon,
 } from '@phosphor-icons/react';
-import { MessageSquare, Ticket } from 'lucide-react';
+import { Ticket } from 'lucide-react';
 import { PearlIcon } from '../components/CoquetteMotifs';
 import { useApp } from '../context/AppContext';
-import { SHOP_ITEMS } from '../data/constants';
+import { getRivalAvatarTone, SHOP_ITEMS, SHOP_LIMITS } from '../data/constants';
 import { formatRemainingTime } from '../lib/gameEngine';
 import { ThemeId } from '../types/cadence';
 
@@ -20,11 +21,6 @@ type ArenaTab = 'leaderboard' | 'shop';
 
 const AVATAR_TONES: Record<string, string> = {
   user: 'from-[#F47292] to-[#C8426F] text-white',
-  bot_mika: 'from-[#F9B4CB] to-[#D66892] text-white',
-  bot_zane: 'from-[#7BC496] to-[#3B8B5C] text-white',
-  bot_kira: 'from-[#C8A8E9] to-[#8B68B8] text-white',
-  bot_devon: 'from-[#8CBCE8] to-[#4A7EB8] text-white',
-  bot_tessa: 'from-[#F3B997] to-[#C67A52] text-white',
 };
 
 const THEME_DOTS: Record<ThemeId, string[]> = {
@@ -55,8 +51,6 @@ export function ArenaScreen() {
     updateCustomReward,
     redeemCustomReward,
     toggleVoucherUsed,
-    openRivalChat,
-    unreadRivalCount,
   } = useApp();
 
   const [tab, setTab] = useState<ArenaTab>('leaderboard');
@@ -84,24 +78,10 @@ export function ArenaScreen() {
 
   return (
     <div className="mx-auto max-w-2xl">
-      <header className="flex items-center justify-between gap-3 px-0.5">
+      <header className="px-0.5">
         <h1 className="font-serif text-[31px] font-bold leading-tight tracking-[-0.015em] text-ink sm:text-[35px]">
           Arena
         </h1>
-
-        <button
-          type="button"
-          onClick={openRivalChat}
-          className="neu-btn inline-flex min-h-[40px] items-center gap-2 rounded-full px-4 text-[13px] font-bold text-ink"
-        >
-          <MessageSquare className="h-4 w-4 text-accent" />
-          <span>Chats</span>
-          {unreadRivalCount > 0 && (
-            <span className="inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-accentfill px-1.5 text-[10px] font-bold tabular-nums text-white">
-              {unreadRivalCount}
-            </span>
-          )}
-        </button>
       </header>
 
       <div
@@ -130,8 +110,13 @@ export function ArenaScreen() {
                   className="neu-card absolute inset-0 rounded-[12px]"
                 />
               )}
-              <span className={`relative z-10 whitespace-nowrap ${active ? 'text-ink' : 'text-subink'}`}>
-                {item.label}
+              <span className={`relative z-10 inline-flex items-center gap-1.5 whitespace-nowrap ${active ? 'text-ink' : 'text-subink'}`}>
+                {item.id === 'leaderboard' ? (
+                  <TrophyIcon className={`h-4 w-4 ${active ? 'text-accent' : 'text-subink'}`} weight={active ? 'fill' : 'regular'} />
+                ) : (
+                  <ShoppingBagIcon className={`h-4 w-4 ${active ? 'text-accent' : 'text-subink'}`} weight={active ? 'fill' : 'regular'} />
+                )}
+                <span>{item.label}</span>
               </span>
             </button>
           );
@@ -181,7 +166,7 @@ export function ArenaScreen() {
                   <span
                     aria-hidden="true"
                     className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br text-[12px] font-bold tracking-wide ${
-                      AVATAR_TONES[row.id] ?? 'from-accent to-accentfill text-white'
+                      row.isUser ? AVATAR_TONES.user : getRivalAvatarTone(row.id)
                     }`}
                   >
                     {getInitials(row.name)}
@@ -215,8 +200,8 @@ export function ArenaScreen() {
         <div className="mt-6 space-y-6">
           <div className="larpr-hero flex flex-wrap items-center justify-between gap-3 rounded-[22px] p-5">
             <div>
-              <p className="text-[11px] font-extrabold uppercase tracking-[0.1em] text-white/80">
-                Available Balance
+              <p className="text-[13px] font-semibold text-white/85">
+                Available balance
               </p>
               <p className="mt-1 flex items-center gap-2 font-sans text-[30px] font-bold leading-none tabular-nums text-white">
                 <PearlIcon className="h-7 w-7 text-white" />
@@ -225,19 +210,19 @@ export function ArenaScreen() {
             </div>
             <div className="flex flex-wrap gap-2">
               {boostRemaining && (
-                <span className="rounded-full bg-white/20 px-3 py-1 text-[12px] font-bold text-white">
+                <span className="rounded-full bg-white/20 px-3 py-1 text-[13px] font-bold text-white">
                   2x XP: {boostRemaining}
                 </span>
               )}
               {muteRemaining && (
-                <span className="rounded-full bg-white/20 px-3 py-1 text-[12px] font-bold text-white">
+                <span className="rounded-full bg-white/20 px-3 py-1 text-[13px] font-bold text-white">
                   Muted: {muteRemaining}
                 </span>
               )}
               {!boostRemaining && !muteRemaining && (
-                <span className="rounded-full bg-white/18 px-3 py-1.5 text-[12px] font-semibold text-white">
-                  Spending Coins never lowers XP
-                </span>
+                <p className="text-[13px] font-semibold text-white/85">
+                  Spending coins never lowers XP
+                </p>
               )}
             </div>
           </div>
@@ -296,6 +281,14 @@ export function ArenaScreen() {
                   item.kind === 'theme' && item.themeId === profile.active_theme;
                 const isActiveBoost = item.kind === 'boost' && Boolean(boostRemaining);
                 const isActiveMute = item.kind === 'mute' && Boolean(muteRemaining);
+                const isFreezeCapped =
+                  item.kind === 'freeze' &&
+                  profile.weekly_freezes_left >= SHOP_LIMITS.MAX_FREEZES_HELD;
+                const isVoucherHeld =
+                  item.kind === 'joy' &&
+                  vouchers.some((v) => !v.used && v.title === item.title);
+                const blockedByLimit =
+                  isActiveBoost || isActiveMute || isFreezeCapped || isVoucherHeld;
                 const swatches = item.themeId ? THEME_DOTS[item.themeId] : null;
 
                 return (
@@ -344,6 +337,8 @@ export function ArenaScreen() {
                           ? 'bg-win/15 text-win'
                           : ownedTheme
                           ? 'larpr-cta-outline'
+                          : blockedByLimit
+                          ? 'neu-inset text-subink'
                           : profile.coins >= item.price
                           ? 'larpr-cta'
                           : 'neu-inset text-subink'
@@ -353,6 +348,12 @@ export function ArenaScreen() {
                         ? 'Active'
                         : ownedTheme
                         ? 'Apply'
+                        : isFreezeCapped
+                        ? `Max ${SHOP_LIMITS.MAX_FREEZES_HELD} held`
+                        : isActiveBoost || isActiveMute
+                        ? 'Active'
+                        : isVoucherHeld
+                        ? 'In wallet'
                         : `${item.price} Coins`}
                     </button>
                   </div>

@@ -175,8 +175,8 @@ export function HabitModal({ open, habit, onClose, onSave, onDelete }: HabitModa
             <div className="flex-1 space-y-5 overflow-y-auto px-6 py-5">
               {/* Name */}
               <div>
-                <label htmlFor="habit-name" className="block text-[12px] font-bold uppercase tracking-wider text-subink">
-                  Habit Name
+                <label htmlFor="habit-name" className="block text-[13px] font-bold text-subink">
+                  Habit name
                 </label>
                 <input
                   id="habit-name"
@@ -193,8 +193,8 @@ export function HabitModal({ open, habit, onClose, onSave, onDelete }: HabitModa
               {/* Icon & Color Picker */}
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
-                  <span className="text-[12px] font-bold uppercase tracking-wider text-subink">
-                    Icon &amp; Color
+                  <span className="text-[13px] font-bold text-subink">
+                    Icon &amp; color
                   </span>
                   <div className="flex items-center gap-2">
                     {HABIT_COLORS.map((c) => (
@@ -222,7 +222,7 @@ export function HabitModal({ open, habit, onClose, onSave, onDelete }: HabitModa
                         title={item.label}
                         aria-label={item.label}
                         onClick={() => setIcon(item.id)}
-                        className={`flex h-10 items-center justify-center rounded-[12px] transition-all ${
+                        className={`flex h-10 items-center justify-center rounded-[12px] transition-colors ${
                           active
                             ? 'text-white shadow-sm ring-2 ring-offset-1 ring-offset-surface'
                             : 'neu-btn text-subink hover:text-ink'
@@ -238,7 +238,7 @@ export function HabitModal({ open, habit, onClose, onSave, onDelete }: HabitModa
 
               {/* Frequency */}
               <div className="neu-card space-y-3 rounded-[18px] p-4">
-                <span className="block text-[12px] font-bold uppercase tracking-wider text-subink">
+                <span className="block text-[13px] font-bold text-subink">
                   Frequency
                 </span>
 
@@ -252,7 +252,7 @@ export function HabitModal({ open, habit, onClose, onSave, onDelete }: HabitModa
                       key={opt.id}
                       type="button"
                       onClick={() => setFrequencyType(opt.id)}
-                      className={`rounded-[9px] py-1.5 text-[12px] font-bold transition-all ${
+                      className={`min-h-[34px] rounded-[9px] text-[13px] font-bold transition-colors ${
                         frequencyType === opt.id ? 'neu-card text-ink' : 'text-subink'
                       }`}
                     >
@@ -270,7 +270,7 @@ export function HabitModal({ open, habit, onClose, onSave, onDelete }: HabitModa
                           key={d.dow}
                           type="button"
                           onClick={() => toggleDay(d.dow)}
-                          className={`h-9 rounded-full text-[12px] font-bold transition-all ${
+                          className={`h-9 rounded-full text-[13px] font-bold transition-colors ${
                             active ? 'text-white shadow-sm' : 'neu-inset text-subink'
                           }`}
                           style={active ? { backgroundColor: color } : undefined}
@@ -326,28 +326,28 @@ export function HabitModal({ open, habit, onClose, onSave, onDelete }: HabitModa
 
               {/* Goal Type */}
               <div className="neu-card space-y-3 rounded-[18px] p-4">
-                <span className="block text-[12px] font-bold uppercase tracking-wider text-subink">
-                  Daily Goal
+                <span className="block text-[13px] font-bold text-subink">
+                  Daily goal
                 </span>
 
                 <div className="neu-inset grid grid-cols-2 gap-1 rounded-[12px] p-1">
                   <button
                     type="button"
                     onClick={() => setGoalType('check')}
-                    className={`rounded-[9px] py-2 text-[12px] font-bold transition-all ${
+                    className={`min-h-[36px] rounded-[9px] text-[13px] font-bold transition-colors ${
                       goalType === 'check' ? 'neu-card text-ink' : 'text-subink'
                     }`}
                   >
-                    One-off Check-in
+                    One-off check-in
                   </button>
                   <button
                     type="button"
                     onClick={() => setGoalType('number')}
-                    className={`rounded-[9px] py-2 text-[12px] font-bold transition-all ${
+                    className={`min-h-[36px] rounded-[9px] text-[13px] font-bold transition-colors ${
                       goalType === 'number' ? 'neu-card text-ink' : 'text-subink'
                     }`}
                   >
-                    Numerical Target
+                    Numerical target
                   </button>
                 </div>
 
@@ -365,7 +365,7 @@ export function HabitModal({ open, habit, onClose, onSave, onDelete }: HabitModa
                         )
                       }
                       aria-label="Daily target amount"
-                      className="neu-inset h-10 w-24 rounded-[10px] px-3 text-center text-[14px] font-bold tabular-nums text-ink outline-none"
+                      className="neu-inset h-10 w-24 rounded-[10px] px-3 text-center text-[15px] font-bold tabular-nums text-ink outline-none"
                     />
                     <input
                       type="text"
@@ -373,7 +373,7 @@ export function HabitModal({ open, habit, onClose, onSave, onDelete }: HabitModa
                       onChange={(e) => setUnit(e.target.value)}
                       placeholder="unit (e.g. pages, mins)"
                       aria-label="Goal unit"
-                      className="neu-inset h-10 flex-1 rounded-[10px] px-3 text-[14px] font-semibold text-ink outline-none"
+                      className="neu-inset h-10 flex-1 rounded-[10px] px-3 text-[15px] font-semibold text-ink outline-none"
                     />
                   </div>
                 )}
@@ -381,8 +381,8 @@ export function HabitModal({ open, habit, onClose, onSave, onDelete }: HabitModa
 
               {/* Duration */}
               <div className="neu-card space-y-3 rounded-[18px] p-4">
-                <span className="block text-[12px] font-bold uppercase tracking-wider text-subink">
-                  Goal Duration
+                <span className="block text-[13px] font-bold text-subink">
+                  Goal duration
                 </span>
                 <div className="flex flex-wrap gap-1.5">
                   {DURATIONS.map((d) => (
@@ -390,7 +390,7 @@ export function HabitModal({ open, habit, onClose, onSave, onDelete }: HabitModa
                       key={d.id}
                       type="button"
                       onClick={() => handleSelectDuration(d.id)}
-                      className={`rounded-full px-3 py-1.5 text-[12px] font-bold transition-all ${
+                      className={`min-h-[34px] rounded-full px-3 text-[13px] font-bold transition-colors ${
                         durationType === d.id
                           ? 'coquette-btn'
                           : 'neu-btn text-subink hover:text-ink'
@@ -414,7 +414,7 @@ export function HabitModal({ open, habit, onClose, onSave, onDelete }: HabitModa
               </div>
             </div>
 
-            <div className="flex items-center justify-between border-t border-separator px-6 py-4">
+            <div className="flex shrink-0 items-center justify-between border-t border-separator bg-elevated px-6 py-4">
               {habit && onDelete ? (
                 <button
                   type="button"

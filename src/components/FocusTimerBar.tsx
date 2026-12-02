@@ -21,23 +21,27 @@ export function FocusTimerBar() {
   const isStarted = focusTimer.remainingSec < focusTimer.durationSec || focusTimer.running;
 
   return (
-    <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-[16px] border border-white/20 bg-white/12 px-3.5 py-2.5 text-white">
+    <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-white/20 pt-3.5 text-white">
       <div className="flex items-center gap-2.5">
-        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] bg-white/15">
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-white/15">
           <Timer className="h-4 w-4" />
         </span>
         <div>
-          <p className="text-[10px] font-extrabold uppercase tracking-[0.08em] text-white/75">
-            Focus Timer (+20 XP)
+          <p className="text-[13px] font-semibold leading-snug text-white/85">
+            Focus timer · +20 XP
           </p>
-          <p className="text-[19px] font-bold leading-tight tabular-nums text-white">
+          <p className="text-[20px] font-bold leading-tight tabular-nums text-white">
             {formatTimerClock(focusTimer.remainingSec)}
           </p>
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-1.5">
-        <div className="flex items-center gap-1 rounded-full bg-black/15 p-0.5">
+      <div className="flex flex-wrap items-center gap-2">
+        <div
+          role="group"
+          aria-label="Focus duration"
+          className="inline-flex items-center gap-1 rounded-full bg-black/15 p-1"
+        >
           {PRESETS.map((mins) => {
             const active = focusTimer.presetMinutes === mins;
             return (
@@ -46,8 +50,8 @@ export function FocusTimerBar() {
                 type="button"
                 disabled={focusTimer.running}
                 onClick={() => selectFocusPreset(mins)}
-                className={`rounded-full px-2.5 py-1 text-[11px] font-bold tabular-nums transition-colors disabled:opacity-60 ${
-                  active ? 'bg-white text-[#2C161E]' : 'text-white/85 hover:bg-white/15'
+                className={`min-h-[32px] rounded-full px-3 text-[13px] font-bold tabular-nums transition-colors disabled:opacity-60 ${
+                  active ? 'bg-white text-[#2C161E]' : 'text-white/90 hover:bg-white/15'
                 }`}
               >
                 {mins}m
@@ -60,7 +64,7 @@ export function FocusTimerBar() {
           type="button"
           onClick={focusTimer.running ? pauseFocusTimer : startFocusTimer}
           aria-label={focusTimer.running ? 'Pause focus timer' : 'Start focus timer'}
-          className="inline-flex min-h-[32px] items-center gap-1 rounded-full bg-white px-3 text-[12px] font-bold text-[#2C161E] transition-transform active:scale-95"
+          className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full bg-white px-4 text-[13px] font-bold text-[#2C161E] transition-transform active:scale-95"
         >
           {focusTimer.running ? (
             <>
@@ -80,9 +84,9 @@ export function FocusTimerBar() {
             type="button"
             onClick={resetFocusTimer}
             aria-label="Reset focus timer"
-            className="flex h-8 w-8 items-center justify-center rounded-full bg-white/15 text-white hover:bg-white/25"
+            className="flex h-9 w-9 items-center justify-center rounded-full bg-white/15 text-white transition-colors hover:bg-white/25"
           >
-            <RotateCcw className="h-3.5 w-3.5" />
+            <RotateCcw className="h-4 w-4" />
           </button>
         )}
       </div>

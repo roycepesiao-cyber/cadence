@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   DndContext,
   DragEndEvent,
@@ -16,10 +16,14 @@ import {
 import {
   CaretLeftIcon,
   CaretRightIcon,
+  CheckCircleIcon,
+  CircleDashedIcon,
+  ClockIcon,
   DotsSixVerticalIcon,
   PencilSimpleIcon,
   PlusIcon,
   TrashIcon,
+  WarningCircleIcon,
 } from '@phosphor-icons/react';
 import { Calendar, CheckSquare, FolderKanban, Plus, Search, X } from 'lucide-react';
 import { ProjectModal } from '../components/ProjectModal';
@@ -65,7 +69,7 @@ function KanbanCard({ task, colIdx, onOpenDetail, onMove, onDelete }: KanbanCard
   return (
     <div
       ref={setNodeRef}
-      className={`neu-card min-w-0 rounded-[16px] p-3.5 transition-all duration-150 ${
+      className={`neu-card min-w-0 rounded-[16px] p-3.5 transition-opacity duration-150 ${
         isDragging ? 'opacity-35' : 'opacity-100'
       }`}
     >
@@ -137,7 +141,7 @@ function KanbanCard({ task, colIdx, onOpenDetail, onMove, onDelete }: KanbanCard
           {subtasks.length > 0 && (
             <div className="neu-inset h-1 w-full overflow-hidden rounded-full">
               <div
-                className="h-full rounded-full bg-win transition-all"
+                className="h-full rounded-full bg-win transition-[width]"
                 style={{ width: `${Math.round((subDone / subtasks.length) * 100)}%` }}
               />
             </div>
@@ -145,14 +149,14 @@ function KanbanCard({ task, colIdx, onOpenDetail, onMove, onDelete }: KanbanCard
         </div>
       )}
 
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-1.5 border-t border-separator pt-2">
-        <div className="flex items-center gap-1">
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-1.5 border-t border-separator pt-2.5">
+        <div className="flex items-center gap-1.5">
           {colIdx > 0 && (
             <button
               type="button"
               aria-label={`Move "${task.title}" to ${COLUMNS[colIdx - 1].label}`}
               onClick={() => onMove(task.id, COLUMNS[colIdx - 1].key)}
-              className="neu-btn flex h-7 w-7 items-center justify-center rounded-[9px] text-subink hover:text-ink sm:h-8 sm:w-8 sm:rounded-[10px]"
+              className="neu-btn flex h-9 w-9 items-center justify-center rounded-[10px] text-subink hover:text-ink"
             >
               <CaretLeftIcon className="h-4 w-4" />
             </button>
@@ -162,29 +166,29 @@ function KanbanCard({ task, colIdx, onOpenDetail, onMove, onDelete }: KanbanCard
               type="button"
               aria-label={`Move "${task.title}" to ${COLUMNS[colIdx + 1].label}`}
               onClick={() => onMove(task.id, COLUMNS[colIdx + 1].key)}
-              className="neu-btn flex h-7 w-7 items-center justify-center rounded-[9px] text-win sm:h-8 sm:w-8 sm:rounded-[10px]"
+              className="neu-btn flex h-9 w-9 items-center justify-center rounded-[10px] text-win"
             >
               <CaretRightIcon className="h-4 w-4" />
             </button>
           )}
         </div>
 
-        <div className="flex items-center gap-1">
+        <div className="flex items-center gap-1.5">
           <button
             type="button"
             aria-label={`Edit "${task.title}"`}
             onClick={() => onOpenDetail(task)}
-            className="neu-btn flex h-7 w-7 items-center justify-center rounded-[9px] text-subink hover:text-ink sm:h-8 sm:w-8 sm:rounded-[10px]"
+            className="neu-btn flex h-9 w-9 items-center justify-center rounded-[10px] text-subink hover:text-ink"
           >
-            <PencilSimpleIcon className="h-3.5 w-3.5" />
+            <PencilSimpleIcon className="h-4 w-4" />
           </button>
           <button
             type="button"
             aria-label={`Delete "${task.title}"`}
             onClick={() => onDelete(task.id)}
-            className="neu-btn flex h-7 w-7 items-center justify-center rounded-[9px] text-subink hover:text-danger sm:h-8 sm:w-8 sm:rounded-[10px]"
+            className="neu-btn flex h-9 w-9 items-center justify-center rounded-[10px] text-subink hover:text-danger"
           >
-            <TrashIcon className="h-3.5 w-3.5" />
+            <TrashIcon className="h-4 w-4" />
           </button>
         </div>
       </div>
@@ -225,20 +229,25 @@ function KanbanColumn({
     <section
       ref={setNodeRef}
       aria-label={col.label}
-      className={`liquid-glass-card flex min-w-0 flex-col rounded-[22px] p-3.5 transition-all duration-150 ${
+      className={`kanban-track flex min-w-0 flex-col rounded-[20px] p-3.5 transition-colors duration-150 ${
         isOver ? 'ring-2 ring-accent' : ''
       }`}
     >
       <div className="mb-3 flex items-center justify-between px-1">
-        <h2 className="text-[14px] font-bold text-ink">{col.label}</h2>
-        <span className="neu-inset rounded-full px-2.5 py-0.5 text-[12px] font-bold tabular-nums text-ink">
+        <h2 className="flex items-center gap-1.5 text-[15px] font-bold text-ink">
+          {col.key === 'todo' && <CircleDashedIcon className="h-4 w-4 text-subink" weight="bold" />}
+          {col.key === 'doing' && <ClockIcon className="h-4 w-4 text-accent" weight="bold" />}
+          {col.key === 'done' && <CheckCircleIcon className="h-4 w-4 text-win" weight="fill" />}
+          <span>{col.label}</span>
+        </h2>
+        <span className="text-[13px] font-bold tabular-nums text-subink">
           {items.length}
         </span>
       </div>
 
       <div className="flex-1 space-y-3">
         {items.length === 0 ? (
-          <p className="neu-inset rounded-[14px] py-6 text-center text-[13px] font-medium text-subink">
+          <p className="py-6 text-center text-[13px] font-medium text-subink">
             {isOver ? 'Drop task here' : 'No tasks yet'}
           </p>
         ) : (
@@ -301,6 +310,7 @@ export function ProjectsScreen() {
   const [priorityFilter, setPriorityFilter] = useState<'all' | TaskPriority>('all');
   const [labelFilter, setLabelFilter] = useState<string>('all');
   const [overdueOnly, setOverdueOnly] = useState(false);
+  const lastProjectTapRef = useRef<{ id: string; time: number }>({ id: '', time: 0 });
 
   useEffect(() => {
     if (projects.length === 0) {
@@ -374,7 +384,7 @@ export function ProjectsScreen() {
   };
 
   return (
-    <div className="mx-auto max-w-[1060px]">
+    <div className="mx-auto max-w-[1120px]">
       <header className="flex flex-col gap-4 px-0.5 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="font-serif text-[31px] font-bold leading-tight tracking-[-0.015em] text-ink sm:text-[35px]">
@@ -430,7 +440,28 @@ export function ProjectsScreen() {
                 <button
                   key={proj.id}
                   type="button"
-                  onClick={() => setActiveProjectId(proj.id)}
+                  title="Double-tap or double-click to edit project"
+                  onClick={() => {
+                    const now = Date.now();
+                    if (
+                      lastProjectTapRef.current.id === proj.id &&
+                      now - lastProjectTapRef.current.time < 350
+                    ) {
+                      lastProjectTapRef.current = { id: '', time: 0 };
+                      setActiveProjectId(proj.id);
+                      setEditingProject(proj);
+                      setProjectModalOpen(true);
+                      return;
+                    }
+                    lastProjectTapRef.current = { id: proj.id, time: now };
+                    setActiveProjectId(proj.id);
+                  }}
+                  onDoubleClick={() => {
+                    lastProjectTapRef.current = { id: '', time: 0 };
+                    setActiveProjectId(proj.id);
+                    setEditingProject(proj);
+                    setProjectModalOpen(true);
+                  }}
                   className={`inline-flex min-h-[40px] items-center gap-2 rounded-full px-4 py-1.5 text-[13px] font-bold transition-colors ${
                     active
                       ? 'larpr-cta'
@@ -484,26 +515,26 @@ export function ProjectsScreen() {
           </form>
 
           {projectTasks.length > 0 && (
-            <div className="neu-card mt-4 flex flex-wrap items-center gap-2 rounded-[18px] p-2.5">
-              <div className="relative min-w-[160px] flex-1">
-                <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-subink" />
+            <div className="mt-4 flex flex-wrap items-center gap-2">
+              <div className="relative min-w-[170px] flex-1">
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-subink" />
                 <input
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Filter tasks..."
                   aria-label="Filter project tasks"
-                  className="neu-inset min-h-[36px] w-full rounded-[10px] pl-8 pr-3 text-[13px] font-medium text-ink outline-none focus:ring-2 focus:ring-accent"
+                  className="neu-inset h-9 w-full rounded-[10px] pl-9 pr-3 text-[13px] font-medium text-ink outline-none focus:ring-2 focus:ring-accent"
                 />
               </div>
 
-              <div className="neu-inset inline-flex rounded-[10px] p-0.5">
+              <div className="neu-inset inline-flex h-9 items-center rounded-[10px] p-0.5">
                 {(['all', 'high', 'medium', 'low'] as const).map((p) => (
                   <button
                     key={p}
                     type="button"
                     onClick={() => setPriorityFilter(p)}
-                    className={`rounded-[8px] px-2.5 py-1 text-[11px] font-bold capitalize transition-colors ${
+                    className={`flex h-full items-center rounded-[8px] px-2.5 text-[13px] font-bold capitalize transition-colors ${
                       priorityFilter === p ? 'neu-card text-ink' : 'text-subink hover:text-ink'
                     }`}
                   >
@@ -516,9 +547,9 @@ export function ProjectsScreen() {
                 value={labelFilter}
                 onChange={(e) => setLabelFilter(e.target.value)}
                 aria-label="Filter by label"
-                className="neu-inset h-9 rounded-[10px] px-2.5 py-1 text-[12px] font-bold leading-normal text-ink outline-none"
+                className="neu-inset h-9 rounded-[10px] px-2.5 py-1 text-[13px] font-bold leading-normal text-ink outline-none"
               >
-                <option value="all">All Labels</option>
+                <option value="all">All labels</option>
                 {TASK_LABELS.map((lbl) => (
                   <option key={lbl} value={lbl}>
                     {lbl}
@@ -529,13 +560,14 @@ export function ProjectsScreen() {
               <button
                 type="button"
                 onClick={() => setOverdueOnly((v) => !v)}
-                className={`min-h-[36px] rounded-[10px] px-3 text-[12px] font-bold transition-colors ${
+                className={`inline-flex h-9 items-center gap-1.5 rounded-[10px] px-3 text-[13px] font-bold transition-colors ${
                   overdueOnly
                     ? 'bg-danger/15 text-danger ring-1 ring-danger/40'
                     : 'neu-btn text-subink hover:text-ink'
                 }`}
               >
-                Overdue
+                <WarningCircleIcon className="h-4 w-4" weight={overdueOnly ? 'fill' : 'regular'} />
+                <span>Overdue</span>
               </button>
 
               {hasActiveFilter && (
@@ -547,7 +579,7 @@ export function ProjectsScreen() {
                     setLabelFilter('all');
                     setOverdueOnly(false);
                   }}
-                  className="neu-btn inline-flex min-h-[36px] items-center gap-1 rounded-[10px] px-2.5 text-[12px] font-bold text-subink hover:text-ink"
+                  className="neu-btn inline-flex h-9 items-center gap-1 rounded-[10px] px-3 text-[13px] font-bold text-subink hover:text-ink"
                 >
                   <X className="h-3.5 w-3.5" />
                   <span>Clear</span>
@@ -563,7 +595,7 @@ export function ProjectsScreen() {
             onDragCancel={handleDragCancel}
             onDragEnd={handleDragEnd}
           >
-            <div className="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-3">
+            <div className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-3">
               {COLUMNS.map((col, colIdx) => {
                 const items = filteredTasks.filter((t) => t.status === col.key);
                 return (

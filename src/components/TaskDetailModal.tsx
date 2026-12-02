@@ -172,7 +172,7 @@ export function TaskDetailModal({ task, onClose, onUpdate, onDelete }: TaskDetai
                       key={p.id}
                       type="button"
                       onClick={() => setPriority(p.id)}
-                      className={`h-full flex-1 rounded-[10px] text-[12px] font-bold transition-all ${
+                      className={`h-full flex-1 rounded-[10px] text-[12px] font-bold transition-colors ${
                         priority === p.id
                           ? `${p.badgeClass} ring-2 ring-current`
                           : 'neu-inset text-subink'
@@ -213,7 +213,7 @@ export function TaskDetailModal({ task, onClose, onUpdate, onDelete }: TaskDetai
                       key={lbl}
                       type="button"
                       onClick={() => toggleLabel(lbl)}
-                      className={`rounded-full px-3 py-1 text-[12px] font-bold transition-all ${
+                      className={`rounded-full px-3 py-1 text-[12px] font-bold transition-colors ${
                         active
                           ? 'coquette-btn'
                           : 'neu-btn text-subink hover:text-ink'
@@ -256,7 +256,7 @@ export function TaskDetailModal({ task, onClose, onUpdate, onDelete }: TaskDetai
               {subtasks.length > 0 && (
                 <div className="neu-inset mt-2 h-1.5 w-full overflow-hidden rounded-full">
                   <div
-                    className="h-full rounded-full bg-win transition-all duration-300"
+                    className="h-full rounded-full bg-win transition-[width] duration-300"
                     style={{
                       width: `${Math.round((doneCount / subtasks.length) * 100)}%`,
                     }}
